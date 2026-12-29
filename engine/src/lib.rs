@@ -365,6 +365,7 @@ impl EngineRuntime {
         let rifle = self.match_state.primary_rifle.clone();
         let cooldown = 60.0 / rifle.rpm.max(60.0);
 
+        let eye_height = self.match_state.player_eye_height();
         let shot_data = {
             let u = &mut self.match_state.units[pidx];
             if !u.alive || u.reload_timer_secs > 0.0 || u.fire_cooldown_secs > 0.0 {
@@ -376,11 +377,7 @@ impl EngineRuntime {
                 u.ammo -= 1;
                 u.fire_cooldown_secs = cooldown;
                 u.muzzle_flash_secs = self.lua_bundle.anim_cfg.flash_duration_secs;
-                let eye = Vec3::new(
-                    u.position.x,
-                    u.position.y + self.match_state.player_eye_height(),
-                    u.position.z,
-                );
+                let eye = Vec3::new(u.position.x, u.position.y + eye_height, u.position.z);
                 Some((eye, u.yaw_rad, u.pitch_rad + self.match_state.camera_recoil_pitch, u.team))
             }
         };

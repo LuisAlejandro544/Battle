@@ -5,7 +5,7 @@
 
 use ash::vk;
 use bytemuck::{Pod, Zeroable};
-use glam::{Mat4, Vec3};
+use glam::Mat4;
 use std::ffi::CStr;
 
 use crate::assets::{CpuMesh, Vertex3D};

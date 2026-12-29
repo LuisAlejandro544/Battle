@@ -30,7 +30,7 @@ clay-layout = "0.4"
 
 # Matemáticas 3D SIMD, carga de GLB y utilidades de memoria (MIT / Apache-2.0)
 glam = "0.30"
-gltf = { version = "1.4", default-features = false, features = ["utils", "import"] }
+gltf = { version = "1.4", default-features = false, features = ["utils", "import", "names"] }
 bytemuck = { version = "1.21", features = ["derive"] }
 log = "0.4"
 
