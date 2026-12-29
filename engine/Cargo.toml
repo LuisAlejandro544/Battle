@@ -1,0 +1,47 @@
+# Manifiesto del motor 3D a medida en Rust 1.101.0 para Android (arm64-v8a) con Vulkan 1.1.
+# Todas las dependencias usan licencias permisivas (MIT, Apache-2.0 o Zlib).
+# Sculta y Blender NO están en este archivo: solo se usan fuera del APK para generar .glb.
+
+[package]
+name = "motor_bosque"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "Apache-2.0"
+
+[lib]
+name = "motor_bosque"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["vulkan-1-1"]
+vulkan-1-1 = []
+android-apk = ["dep:jni", "dep:ndk", "dep:ndk-sys", "dep:android_logger"]
+
+[dependencies]
+# Bindings ligeros de Vulkan 1.1 (licencia MIT / Apache-2.0)
+ash = { version = "0.38", default-features = false, features = ["loaded"] }
+
+# Lua 5.5.1 embebido y compilado de forma estática para arm64-v8a (licencia MIT)
+mlua = { version = "0.11", features = ["lua55", "vendored", "serialize"] }
+
+# Layout declarativo para HUD táctil dentro de Vulkan 1.1 (licencia Zlib/MIT, sin atribución visible)
+clay-layout = "0.4"
+
+# Matemáticas 3D SIMD, carga de GLB y utilidades de memoria (MIT / Apache-2.0)
+glam = "0.30"
+gltf = { version = "1.4", default-features = false, features = ["utils", "import"] }
+bytemuck = { version = "1.21", features = ["derive"] }
+log = "0.4"
+
+# Integración Android JNI / ANativeWindow (solo activa al compilar el APK)
+jni = { version = "0.21", optional = true }
+ndk = { version = "0.9", optional = true }
+ndk-sys = { version = "0.6", optional = true }
+android_logger = { version = "0.14", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

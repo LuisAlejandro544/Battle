@@ -1,0 +1,28 @@
+# Generador Sculta-Pipe de pino estilizado destructible con buena forma orgánica.
+# Separado en tronco, ramas bajas y tres niveles de copa para que el motor Rust + Vulkan 1.1
+# permita derribar el árbol o volar sus ramas por separado al recibir impactos.
+# Medidas en metros (Z arriba, base del tronco en Z=0).
+
+units("m")
+
+def bark(m) = m | mat("corteza_pino", color=(0.30, 0.20, 0.12), metallic=0.0, roughness=0.92)
+def foliage_dark(m) = m | mat("follaje_oscuro", color=(0.11, 0.26, 0.13), metallic=0.0, roughness=0.88)
+def foliage_mid(m) = m | mat("follaje_medio", color=(0.15, 0.34, 0.16), metallic=0.0, roughness=0.85)
+def foliage_tip(m) = m | mat("follaje_punta", color=(0.20, 0.41, 0.19), metallic=0.0, roughness=0.82)
+
+# --- 1. Tronco cónico principal y raíces apoyadas al suelo (Z=0) ---
+tronco_base = cone(0.40, 0.25, 2.45, segs=10, at=(0.0, 0.0, 1.225)) | bark() | group("pino/tronco")
+tronco_alto = cone(0.25, 0.08, 3.80, segs=10, at=(0.05, -0.03, 4.20), rot=(2, 3, 0)) | bark() | group("pino/tronco")
+raiz_1 = cone(0.20, 0.09, 0.70, segs=7, at=(0.32, 0.14, 0.18), rot=(-12, 58, 22)) | bark() | group("pino/raices")
+raiz_2 = cone(0.20, 0.09, 0.70, segs=7, at=(-0.30, 0.18, 0.18), rot=(-14, -56, -32)) | bark() | group("pino/raices")
+raiz_3 = cone(0.19, 0.09, 0.68, segs=7, at=(0.02, -0.34, 0.17), rot=(58, 4, 0)) | bark() | group("pino/raices")
+
+# --- 2. Ramas laterales bajas bajo la copa ---
+rama_1 = cone(0.09, 0.035, 1.05, segs=6, at=(0.45, 0.10, 1.98), rot=(0, 74, 15)) | bark() | group("pino/ramas")
+rama_2 = cone(0.09, 0.035, 0.95, segs=6, at=(-0.40, -0.18, 2.22), rot=(0, -72, -25)) | bark() | group("pino/ramas")
+
+# --- 3. Copas escalonadas con rotación orgánica (destructibles por sección) ---
+copa_baja = cone(1.95, 0.55, 2.00, segs=9, at=(0.0, 0.0, 2.95), rot=(0, 0, 12)) | foliage_dark() | group("pino/copa_baja")
+copa_media = cone(1.48, 0.38, 1.90, segs=9, at=(0.04, -0.02, 4.35), rot=(2, -2, 34)) | foliage_mid() | group("pino/copa_media")
+copa_alta = cone(1.02, 0.16, 1.75, segs=8, at=(0.08, -0.05, 5.65), rot=(3, 2, 18)) | foliage_mid() | group("pino/copa_alta")
+copa_cima = cone(0.55, 0.04, 1.20, segs=7, at=(0.10, -0.06, 6.75), rot=(2, 3, 5)) | foliage_tip() | group("pino/copa_alta")

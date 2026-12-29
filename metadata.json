@@ -1,0 +1,6 @@
+{
+  "name": "Hello World",
+  "description": "Aplicación base Hello World lista para empezar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

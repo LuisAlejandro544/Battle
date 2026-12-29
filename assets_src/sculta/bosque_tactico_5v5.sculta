@@ -1,0 +1,52 @@
+# Diorama del claro central del mapa Bosque Táctico 5vs5 (generado en Sculta-Pipe).
+# Sirve como referencia geométrica y vista previa renderizada del diseño de nivel:
+# cabaña destructible al centro, pinos con forma orgánica como cobertura lateral,
+# sacos de arena, rocas bajas y zonas de despliegue para Alpha (sur) y Bravo (norte).
+
+units("m")
+
+def ground_grass(m) = m | mat("pasto_bosque", color=(0.24, 0.36, 0.17), metallic=0.0, roughness=0.95)
+def dirt_path(m) = m | mat("camino_tierra", color=(0.40, 0.30, 0.19), metallic=0.0, roughness=0.96)
+def rock_mat(m) = m | mat("roca_granito", color=(0.46, 0.46, 0.45), metallic=0.0, roughness=0.90)
+def bark(m) = m | mat("corteza", color=(0.28, 0.19, 0.11), metallic=0.0, roughness=0.92)
+def pine_dark(m) = m | mat("pino_osc", color=(0.11, 0.27, 0.13), metallic=0.0, roughness=0.88)
+def pine_light(m) = m | mat("pino_claro", color=(0.17, 0.37, 0.18), metallic=0.0, roughness=0.85)
+def wall_wood(m) = m | mat("madera_cabana", color=(0.48, 0.33, 0.18), metallic=0.0, roughness=0.84)
+def slate_roof(m) = m | mat("techo_pizarra", color=(0.25, 0.27, 0.31), metallic=0.08, roughness=0.78)
+def sandbag(m) = m | mat("sacos", color=(0.64, 0.56, 0.40), metallic=0.0, roughness=0.94)
+def team_alpha(m) = m | mat("marca_alpha", color=(0.22, 0.55, 0.85), metallic=0.05, roughness=0.60)
+def team_bravo(m) = m | mat("marca_bravo", color=(0.82, 0.28, 0.22), metallic=0.05, roughness=0.60)
+
+# --- Terreno base y senderos tácticos ---
+terreno = box(48.0, 48.0, 1.0, at=(0.0, 0.0, -0.5)) | ground_grass() | group("mapa/terreno")
+sendero_ns = box(4.2, 46.0, 0.06, at=(0.0, 0.0, 0.02)) | dirt_path() | group("mapa/terreno")
+sendero_eo = box(42.0, 3.6, 0.05, at=(0.0, 0.0, 0.02)) | dirt_path() | group("mapa/terreno")
+
+# --- Cabaña destructible central ---
+cabana_base = box(6.6, 5.4, 0.35, at=(0.0, 0.0, 0.175)) | rock_mat() | group("mapa/cabana")
+cabana_cuerpo = box(6.0, 4.8, 2.75, at=(0.0, 0.0, 1.72)) | cut(box(1.5, 5.2, 2.1, at=(0.0, 0.0, 1.40))) | cut(box(6.4, 1.4, 1.0, at=(0.0, 0.0, 1.95))) | wall_wood() | group("mapa/cabana")
+techo_sur = box(7.0, 3.2, 0.24, at=(0.0, -1.35, 3.72), rot=(28, 0, 0)) | slate_roof() | group("mapa/cabana")
+techo_norte = box(7.0, 3.2, 0.24, at=(0.0, 1.35, 3.72), rot=(-28, 0, 0)) | slate_roof() | group("mapa/cabana")
+
+# --- Pinos estilizados destructibles (instancias compartidas) ---
+_pino_t = cone(0.36, 0.10, 4.8, segs=8, at=(0, 0, 2.4)) | bark()
+_pino_c1 = cone(1.9, 0.45, 2.1, segs=8, at=(0, 0, 2.7)) | pine_dark()
+_pino_c2 = cone(1.4, 0.32, 1.9, segs=8, at=(0, 0, 4.1)) | pine_light()
+_pino_c3 = cone(0.85, 0.06, 1.7, segs=7, at=(0, 0, 5.4)) | pine_light()
+
+inst(_pino_t, at=[(-12,-10,0),(-15,-2,0),(-11,8,0),(-16,14,0),(-7,16,0),(11,-12,0),(15,-4,0),(12,9,0),(17,13,0),(8,-16,0),(-19,-15,0),(19,-16,0),(-20,4,0),(20,4,0)], group="mapa/bosque", name="troncos")
+inst(_pino_c1, at=[(-12,-10,0),(-15,-2,0),(-11,8,0),(-16,14,0),(-7,16,0),(11,-12,0),(15,-4,0),(12,9,0),(17,13,0),(8,-16,0),(-19,-15,0),(19,-16,0),(-20,4,0),(20,4,0)], group="mapa/bosque", name="copas_bajas")
+inst(_pino_c2, at=[(-12,-10,0),(-15,-2,0),(-11,8,0),(-16,14,0),(-7,16,0),(11,-12,0),(15,-4,0),(12,9,0),(17,13,0),(8,-16,0),(-19,-15,0),(19,-16,0),(-20,4,0),(20,4,0)], group="mapa/bosque", name="copas_medias")
+inst(_pino_c3, at=[(-12,-10,0),(-15,-2,0),(-11,8,0),(-16,14,0),(-7,16,0),(11,-12,0),(15,-4,0),(12,9,0),(17,13,0),(8,-16,0),(-19,-15,0),(19,-16,0),(-20,4,0),(20,4,0)], group="mapa/bosque", name="copas_altas")
+
+# --- Rocas y trincheras de sacos ---
+roca_1 = icosphere(1.3, subdiv=1, at=(-7.5, -5.5, 0.35)) | scale(1.2, 0.9, 0.65) | rock_mat() | group("mapa/cobertura")
+roca_2 = icosphere(1.4, subdiv=1, at=(7.8, 5.2, 0.38)) | scale(1.1, 1.3, 0.62) | rock_mat() | group("mapa/cobertura")
+trinchera_alpha = box(4.2, 0.65, 0.95, at=(-4.5, -13.5, 0.475)) | bevel("top_rim", 0.10, segs=1) | sandbag() | group("mapa/cobertura")
+trinchera_bravo = box(4.2, 0.65, 0.95, at=(4.5, 13.5, 0.475)) | bevel("top_rim", 0.10, segs=1) | sandbag() | group("mapa/cobertura")
+
+# --- 5 marcadores Alpha (Sur) vs 5 marcadores Bravo (Norte) ---
+_sold_a = box(0.65, 0.45, 1.85, at=(0, 0, 0.925)) | team_alpha()
+_sold_b = box(0.65, 0.45, 1.85, at=(0, 0, 0.925)) | team_bravo()
+inst(_sold_a, at=[(-6,-18,0),(-3,-17,0),(0,-18.5,0),(3,-17,0),(6,-18,0)], group="mapa/spawns_alpha", name="equipo_alpha")
+inst(_sold_b, at=[(-6,18,0),(-3,17,0),(0,18.5,0),(3,17,0),(6,18,0)], group="mapa/spawns_bravo", name="equipo_bravo")

@@ -1,0 +1,80 @@
+# Generador Sculta-Pipe del fusil de asalto 7.62 estilo bloque táctico.
+# Produce geometría modular limpia y cerrada (manifold) lista para exportar a .glb
+# y usar en Vulkan 1.1 (arm64-v8a). Todas las medidas están en metros (Z arriba).
+# Nombre genérico sin marcas registradas.
+
+units("m")
+
+# --- Paleta de materiales PBR ---
+def steel(m) = m | mat("acero_pavonado", color=(0.14, 0.15, 0.17), metallic=0.88, roughness=0.34)
+def dark_steel(m) = m | mat("acero_oscuro", color=(0.08, 0.09, 0.10), metallic=0.92, roughness=0.40)
+def wood(m) = m | mat("madera_nogal", color=(0.43, 0.21, 0.09), metallic=0.0, roughness=0.74)
+def bakelite(m) = m | mat("polimero_cargador", color=(0.24, 0.17, 0.12), metallic=0.0, roughness=0.58)
+def grip_mat(m) = m | mat("empunadura_osc", color=(0.22, 0.12, 0.07), metallic=0.0, roughness=0.72)
+def brass(m) = m | mat("mira_laton", color=(0.76, 0.62, 0.28), metallic=0.9, roughness=0.28)
+
+# --- 1. Cajón de mecanismos (Receiver) ---
+cajon_inferior = box(0.26, 0.044, 0.068, at=(0.0, 0.0, 0.0)) | bevel("sharp", 0.003, segs=1) | steel() | group("fusil_762/cajon")
+tapa_superior = box(0.245, 0.040, 0.028, at=(-0.005, 0.0, 0.046)) | bevel("top_rim", 0.006, segs=1) | dark_steel() | group("fusil_762/cajon")
+selector_tiro = box(0.060, 0.008, 0.014, at=(-0.045, -0.025, 0.008), rot=(0, -8, 0)) | dark_steel() | group("fusil_762/cajon")
+cerrojo_manija = box(0.028, 0.026, 0.012, at=(0.025, -0.032, 0.028)) | steel() | group("fusil_762/cajon")
+
+# --- 2. Culata de madera fija estilo clásico cúbico (caída natural hacia abajo) ---
+culata_cuello = box(0.078, 0.038, 0.056, at=(-0.165, 0.0, -0.008), rot=(0, 8, 0)) | wood() | group("fusil_762/culata")
+culata_cuerpo = box(0.195, 0.038, 0.090, at=(-0.285, 0.0, -0.032), rot=(0, 7, 0)) | bevel("sharp", 0.004, segs=1) | wood() | group("fusil_762/culata")
+cantonera = box(0.018, 0.040, 0.100, at=(-0.382, 0.0, -0.046), rot=(0, 7, 0)) | dark_steel() | group("fusil_762/culata")
+
+# --- 3. Empuñadura y guardamonte ---
+empunadura = box(0.042, 0.032, 0.118, at=(-0.095, 0.0, -0.080), rot=(0, 18, 0)) | bevel("sharp", 0.003, segs=1) | grip_mat() | group("fusil_762/empunadura")
+guardamonte_inf = box(0.078, 0.022, 0.008, at=(-0.026, 0.0, -0.068)) | dark_steel() | group("fusil_762/empunadura")
+guardamonte_fr = box(0.008, 0.022, 0.038, at=(0.012, 0.0, -0.050)) | dark_steel() | group("fusil_762/empunadura")
+gatillo = box(0.009, 0.010, 0.030, at=(-0.036, 0.0, -0.046), rot=(0, -14, 0)) | steel() | group("fusil_762/empunadura")
+
+# --- 4. Guardamanos de madera (inferior + superior sobre tubo de gases) ---
+guardamanos_inf = box(0.175, 0.044, 0.044, at=(0.214, 0.0, 0.000)) | bevel("sharp", 0.003, segs=1) | wood() | group("fusil_762/guardamanos")
+guardamanos_sup = box(0.132, 0.036, 0.028, at=(0.206, 0.0, 0.046)) | bevel("top_rim", 0.005, segs=1) | wood() | group("fusil_762/guardamanos")
+abrazadera_del = box(0.018, 0.048, 0.064, at=(0.305, 0.0, 0.018)) | dark_steel() | group("fusil_762/guardamanos")
+
+# --- 5. Cañón, tubo de gases y compensador diagonal ---
+canon_principal = box(0.320, 0.020, 0.020, at=(0.390, 0.0, 0.008)) | steel() | group("fusil_762/canon")
+tubo_gases = box(0.195, 0.018, 0.018, at=(0.312, 0.0, 0.044)) | dark_steel() | group("fusil_762/canon")
+bloque_gases = box(0.032, 0.026, 0.056, at=(0.398, 0.0, 0.026), rot=(0, 18, 0)) | dark_steel() | group("fusil_762/canon")
+freno_boca = box(0.048, 0.025, 0.025, at=(0.566, 0.0, 0.008)) | dark_steel() | group("fusil_762/canon")
+varilla_limpieza = box(0.215, 0.008, 0.008, at=(0.382, 0.0, -0.012)) | steel() | group("fusil_762/canon")
+
+# --- 6. Miras de hierro ---
+alza_trasera = box(0.052, 0.030, 0.024, at=(0.118, 0.0, 0.066)) | dark_steel() | group("fusil_762/miras")
+punto_mira_base = box(0.026, 0.024, 0.062, at=(0.506, 0.0, 0.042)) | dark_steel() | group("fusil_762/miras")
+punto_mira_poste = box(0.006, 0.006, 0.022, at=(0.506, 0.0, 0.072)) | brass() | group("fusil_762/miras")
+
+# --- 7. Cargador curvo icónico (extrusión 2D limpia en plano XZ) ---
+cargador_cuerpo = extrude2d(
+    [
+        (0.030, -0.028),
+        (0.098, -0.028),
+        (0.116, -0.096),
+        (0.146, -0.162),
+        (0.188, -0.214),
+        (0.128, -0.242),
+        (0.080, -0.182),
+        (0.046, -0.106),
+    ],
+    -0.015,
+    0.015,
+    plane="xz",
+) | bevel("sharp", 0.002, segs=1) | bakelite() | group("fusil_762/cargador")
+cargador_tapa = extrude2d(
+    [
+        (0.123, -0.248),
+        (0.194, -0.216),
+        (0.188, -0.204),
+        (0.117, -0.236),
+    ],
+    -0.017,
+    0.017,
+    plane="xz",
+) | dark_steel() | group("fusil_762/cargador")
+cargador_costilla = box(0.010, 0.034, 0.014, at=(0.126, 0.0, -0.166), rot=(0, -30, 0)) | dark_steel() | group("fusil_762/cargador")
+
+# --- 8. Punto de referencia de diseño ---
+cargador_cuerpo = cargador_cuerpo | decal_anchor("costado_cargador", size=(0.04, 0.04), at=(0.09, -0.016, -0.11), normal=(0, -1, 0), up=(0, 0, 1))
