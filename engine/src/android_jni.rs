@@ -96,7 +96,7 @@ fn make_jstring<'local>(env: &mut JNIEnv<'local>, s: &str) -> jstring {
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_bosquetactico_app_bridge_MotorNativo_inicializarMotor<'local>(
-    mut env: JNIEnv<'local>,
+    env: JNIEnv<'local>,
     _obj: JObject<'local>,
     asset_manager: JObject<'local>,
 ) -> jboolean {
@@ -118,8 +118,8 @@ pub extern "system" fn Java_com_bosquetactico_app_bridge_MotorNativo_inicializar
 
     let mgr_ptr = unsafe {
         ndk_sys::AAssetManager_fromJava(
-            env.get_raw() as *mut ndk_sys::JNIEnv,
-            global_ref.as_obj().as_raw() as ndk_sys::jobject,
+            env.get_raw() as *mut _,
+            global_ref.as_obj().as_raw() as *mut _,
         )
     } as usize;
 
@@ -168,8 +168,8 @@ pub extern "system" fn Java_com_bosquetactico_app_bridge_MotorNativo_adjuntarSup
 ) -> jboolean {
     let win_ptr = unsafe {
         ndk_sys::ANativeWindow_fromSurface(
-            env.get_raw() as *mut ndk_sys::JNIEnv,
-            surface.as_raw() as ndk_sys::jobject,
+            env.get_raw() as *mut _,
+            surface.as_raw() as *mut _,
         )
     };
     if win_ptr.is_null() {
