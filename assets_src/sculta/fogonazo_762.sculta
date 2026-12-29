@@ -1,0 +1,32 @@
+# Generador Sculta-Pipe del fogonazo 3D del fusil 7.62 (fogonazo_762.glb).
+# Diseñado con eje de disparo hacia +X partiendo de X=0 (para anclarse directo en muzzle_anchor).
+# Incluye núcleo blanco-amarillo que rodea la bala saliendo, corona de pétalos de llama
+# y dos chorros laterales que simulan los gases del compensador de boca.
+
+units("m")
+
+# --- Materiales emisivos por capa térmica ---
+def core_hot(m) = m | mat("nucleo_incandescente", color=(1.0, 0.98, 0.85), emissive=(1.0, 0.95, 0.72), metallic=0.0, roughness=0.25, alpha=0.98)
+def flame_inner(m) = m | mat("llama_amarilla", color=(1.0, 0.78, 0.18), emissive=(1.0, 0.68, 0.12), metallic=0.0, roughness=0.45, alpha=0.92)
+def flame_outer(m) = m | mat("llama_naranja", color=(0.98, 0.36, 0.06), emissive=(0.95, 0.30, 0.04), metallic=0.0, roughness=0.65, alpha=0.82)
+def gas_tip(m) = m | mat("punta_brasa", color=(0.82, 0.22, 0.05), emissive=(0.70, 0.18, 0.03), metallic=0.0, roughness=0.80, alpha=0.72)
+
+# --- 1. Núcleo incandescente central que cubre la bala al salir (+X) ---
+nucleo_central = cone(0.052, 0.008, 0.26, segs=8, at=(0.13, 0.0, 0.0), rot=(0, 90, 0)) | core_hot() | group("fogonazo/nucleo")
+nucleo_base = ellipsoid(0.055, 0.048, 0.048, at=(0.04, 0.0, 0.0)) | core_hot() | group("fogonazo/nucleo")
+
+# --- 2. Envoltura principal de llama hacia adelante ---
+llama_frontal = cone(0.088, 0.014, 0.36, segs=8, at=(0.18, 0.0, 0.0), rot=(0, 90, 0)) | flame_inner() | group("fogonazo/envoltura")
+punta_frontal = cone(0.046, 0.005, 0.28, segs=7, at=(0.33, 0.0, 0.0), rot=(0, 90, 0)) | flame_outer() | group("fogonazo/envoltura")
+
+# --- 3. Pétalos en estrella (4 aletas diagonales de alta energía) ---
+petalo_sup = cone(0.046, 0.005, 0.23, segs=6, at=(0.11, 0.0, 0.088), rot=(0, 38, 0)) | flame_outer() | group("fogonazo/petalos")
+petalo_inf = cone(0.042, 0.005, 0.20, segs=6, at=(0.10, 0.0, -0.078), rot=(0, 142, 0)) | flame_outer() | group("fogonazo/petalos")
+petalo_d1 = cone(0.036, 0.005, 0.19, segs=6, at=(0.11, 0.064, 0.064), rot=(-32, 48, 0)) | flame_inner() | group("fogonazo/petalos")
+petalo_d2 = cone(0.036, 0.005, 0.19, segs=6, at=(0.11, -0.064, 0.064), rot=(32, 48, 0)) | flame_inner() | group("fogonazo/petalos")
+petalo_d3 = cone(0.034, 0.005, 0.17, segs=6, at=(0.10, 0.058, -0.058), rot=(-32, 132, 0)) | gas_tip() | group("fogonazo/petalos")
+petalo_d4 = cone(0.034, 0.005, 0.17, segs=6, at=(0.10, -0.058, -0.058), rot=(32, 132, 0)) | gas_tip() | group("fogonazo/petalos")
+
+# --- 4. Chorros laterales de gases del freno de boca ---
+gas_izq = cone(0.038, 0.006, 0.18, segs=6, at=(0.045, 0.105, 0.0), rot=(-82, 0, 12)) | gas_tip() | group("fogonazo/gases")
+gas_der = cone(0.038, 0.006, 0.18, segs=6, at=(0.045, -0.105, 0.0), rot=(82, 0, -12)) | gas_tip() | group("fogonazo/gases")

@@ -30,8 +30,9 @@ Sigue estas reglas de forma estricta antes de proponer o aplicar cambios en este
 - **Sculta y Blender solo externos:** úsalos únicamente para generar `.glb` y `.png` en tiempo de build/pipeline; nunca los incluyas en el APK.
 - **Sin marcas registradas en nombres de archivos:** usa nombres genéricos (`fusil_asalto_762`, `soldado_bloque`, `casa_bosque_modulos`, etc.).
 
-## 5. Modelos 3D regenerables
+## 5. Modelos 3D regenerables y animaciones
 
 - Nunca guardes cambios solo en un `.glb` sin reflejar la receta en `assets_src/sculta/*.sculta` y/o `assets_src/blender/*.py`.
 - Siempre que modifiques una receta `.sculta` y Sculta esté disponible en la consola, vuelve a exportar el `.glb` y renderiza el `.png` para inspeccionarlo visualmente antes de darlo por bueno.
-- Mantén la distinción estética: personajes/armas en bloques; árboles y cabaña con formas trabajadas y módulos destructibles.
+- Mantén la distinción estética: personajes/armas en bloques; árboles (intacto y dañado con muesca CSG) y cabaña con formas trabajadas y módulos destructibles.
+- Conserva el eje de disparo **`+X` desde `X=0`** en `fogonazo_762.glb` para anclarlo directo a `muzzle_anchor`, y mantén sincronizados los umbrales de tala progresiva entre `lua/config/destruccion_arboles.lua`, `engine/src/destruction/mod.rs` y `src/game/forestSim.ts`.

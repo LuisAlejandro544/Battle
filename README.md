@@ -17,17 +17,23 @@ Ninguna dependencia con licencia copyleft ni atribución obligatoria en pantalla
 
 ## Qué incluye actualmente
 
-- **5 modelos `.glb` generados realmente con Sculta `v0.6.0`** (guardados en `android/app/src/main/assets/models/` y `public/models/`):
+- **7 modelos `.glb` generados realmente con Sculta `v0.6.0`** (guardados en `android/app/src/main/assets/models/` y `public/models/`):
   - `fusil_asalto_762.glb`
+  - `fogonazo_762.glb` (fogonazo 3D emisivo multicapa que envuelve la bala al salir)
   - `casa_bosque_modulos.glb`
   - `soldado_bloque_alpha.glb`
   - `arbol_pino_destructible.glb`
+  - `arbol_pino_danado.glb` (pino inclinado con muesca CSG y madera astillada expuesta)
   - `bosque_tactico_5v5.glb`
-- **6 vistas previas PNG renderizadas con Sculta** en `src/assets/renders/`.
+- **9 vistas previas PNG renderizadas con Sculta** en `src/assets/renders/` (incluye `fogonazo_762_iso.png`, `fogonazo_762_quad.png` y `arbol_pino_danado_iso.png`).
 - **Scripts regenerables** en texto plano:
-  - Recetas Sculta-Pipe en `assets_src/sculta/`
-  - Scripts Blender Python (`bpy`) en `assets_src/blender/`
-- **Esqueleto modular funcional** del motor Rust (`engine/`), scripts Lua `5.5.1` (`lua/`), proyecto Android Kotlin Compose (`android/`) y CI de GitHub Actions (`.github/workflows/build_android_vulkan.yml`).
+  - Recetas Sculta-Pipe en `assets_src/sculta/` (7 scripts `.sculta`)
+  - Scripts Blender Python (`bpy`) en `assets_src/blender/` (incluye `generar_fogonazo_animado.py` y `generar_animaciones_combate.py` para acciones NLA a 60 FPS)
+- **Motor modular en Rust (`engine/`)** con:
+  - Animaciones de combate (`engine/src/animation/mod.rs`): explosión del fogonazo (~72 ms), retroceso, ciclo de cerrojo, recarga y estados del soldado bloque.
+  - Destrucción progresiva realista de árboles (`engine/src/destruction/mod.rs`): etapas `Intacto` → `Astillado` → `Debilitado` → `Cayendo` → `Caido`, astillas direccionales, muesca CSG, inclinación permanente, torque gravitatorio en bisagra, rebote contra el suelo y cobertura táctica final.
+- **Scripts Lua `5.5.1` (`lua/`)**, incluidos `lua/config/destruccion_arboles.lua` y `lua/config/animaciones.lua` (identificadores estrictamente ASCII).
+- **Proyecto Android Kotlin Compose (`android/`)** y **CI de GitHub Actions** (`.github/workflows/build_android_vulkan.yml`).
 
 ## Cómo regenerar modelos y compilar el APK
 

@@ -1,0 +1,28 @@
+# Generador Sculta-Pipe del pino dañado con muesca profunda en el tronco (etapa Debilitado).
+# Se intercambia o combina cuando un árbol baja del 40% de vida por impactos repetidos
+# antes de que la física angular lo derrumbe por completo sobre el terreno.
+
+units("m")
+
+def bark(m) = m | mat("corteza_pino", color=(0.30, 0.20, 0.12), metallic=0.0, roughness=0.92)
+def splinter_wood(m) = m | mat("madera_astillada", color=(0.72, 0.56, 0.34), metallic=0.0, roughness=0.95)
+def foliage_dark(m) = m | mat("follaje_oscuro", color=(0.12, 0.25, 0.12), metallic=0.0, roughness=0.89)
+def foliage_mid(m) = m | mat("follaje_medio", color=(0.16, 0.33, 0.15), metallic=0.0, roughness=0.86)
+
+# --- 1. Tronco con muesca de balas tallada por booleana CSG ---
+_corte_balas = box(0.68, 0.78, 0.68, at=(0.28, 0.0, 1.18), rot=(0, 22, 0))
+tronco_base = cone(0.40, 0.25, 2.55, segs=10, at=(0.0, 0.0, 1.275)) | cut(_corte_balas) | bark() | group("pino_danado/tronco")
+raiz_1 = cone(0.14, 0.05, 0.55, segs=6, at=(0.38, 0.0, 0.14), rot=(0, 68, 0)) | bark() | group("pino_danado/raices")
+raiz_2 = cone(0.14, 0.05, 0.55, segs=6, at=(-0.38, 0.0, 0.14), rot=(0, -68, 0)) | bark() | group("pino_danado/raices")
+raiz_3 = cone(0.13, 0.05, 0.50, segs=6, at=(0.0, 0.36, 0.14), rot=(-68, 0, 0)) | bark() | group("pino_danado/raices")
+raiz_4 = cone(0.13, 0.05, 0.50, segs=6, at=(0.0, -0.36, 0.14), rot=(68, 0, 0)) | bark() | group("pino_danado/raices")
+interior_astillado = box(0.20, 0.42, 0.50, at=(0.04, 0.0, 1.18), rot=(0, 18, 0)) | splinter_wood() | group("pino_danado/astillas")
+astilla_1 = cone(0.055, 0.008, 0.38, segs=5, at=(0.26, 0.18, 1.42), rot=(18, 52, 10)) | splinter_wood() | group("pino_danado/astillas")
+astilla_2 = cone(0.050, 0.008, 0.34, segs=5, at=(0.27, -0.15, 0.94), rot=(-16, 62, -15)) | splinter_wood() | group("pino_danado/astillas")
+astilla_3 = cone(0.048, 0.007, 0.32, segs=5, at=(0.30, 0.04, 1.24), rot=(6, 72, 8)) | splinter_wood() | group("pino_danado/astillas")
+
+# --- 2. Tronco superior y copas ya inclinadas hacia el lado debilitado ---
+tronco_alto = cone(0.25, 0.08, 3.85, segs=10, at=(-0.40, 0.0, 4.18), rot=(0, -12, 0)) | bark() | group("pino_danado/tronco")
+copa_baja = cone(1.82, 0.50, 1.92, segs=9, at=(-0.28, 0.0, 3.30), rot=(0, -11, 14)) | foliage_dark() | group("pino_danado/copa_baja")
+copa_media = cone(1.38, 0.36, 1.85, segs=9, at=(-0.52, 0.0, 4.58), rot=(0, -12, 36)) | foliage_mid() | group("pino_danado/copa_media")
+copa_alta = cone(0.92, 0.14, 1.70, segs=8, at=(-0.74, 0.0, 5.82), rot=(0, -13, 18)) | foliage_mid() | group("pino_danado/copa_alta")

@@ -163,3 +163,153 @@ export function summarizeDestruction(list: DestructibleState[]): {
     cabinDestroyed,
   };
 }
+
+export type TreeDamageStage = 'Intacto' | 'Astillado' | 'Debilitado' | 'Cayendo' | 'Caido';
+
+export interface ProgressiveTreeState {
+  id: string;
+  hp: number;
+  maxHp: number;
+  stage: TreeDamageStage;
+  fallDirX: number;
+  fallDirZ: number;
+  tiltRad: number;
+  angularVel: number;
+  bounceCount: number;
+  branchesBroken: number;
+  creakTriggered: boolean;
+  coverReady: boolean;
+  useDamagedMesh: boolean;
+}
+
+const GRAVITY = 9.81;
+const PINE_LENGTH_M = 6.4;
+const RESTITUTION = 0.24;
+
+/** Crea un pino intacto con los mismos parámetros físicos del motor Rust. */
+export function createProgressiveTree(id = 'pino-1', maxHp = 110): ProgressiveTreeState {
+  return {
+    id,
+    hp: maxHp,
+    maxHp,
+    stage: 'Intacto',
+    fallDirX: 1,
+    fallDirZ: 0,
+    tiltRad: 0,
+    angularVel: 0,
+    bounceCount: 0,
+    branchesBroken: 0,
+    creakTriggered: false,
+    coverReady: false,
+    useDamagedMesh: false,
+  };
+}
+
+/** Registra un impacto direccional en un pino y actualiza etapa, muesca e inclinación. */
+export function hitProgressiveTree(
+  tree: ProgressiveTreeState,
+  damage: number,
+  dirX = 1,
+  dirZ = 0,
+): ProgressiveTreeState {
+  if (damage <= 0 || tree.stage === 'Cayendo' || tree.stage === 'Caido') return tree;
+  const len = Math.hypot(dirX, dirZ) || 1;
+  const nx = dirX / len;
+  const nz = dirZ / len;
+  const hp = Math.max(0, tree.hp - damage);
+  const ratio = tree.maxHp > 0 ? hp / tree.maxHp : 0;
+
+  if (ratio <= 0) {
+    return {
+      ...tree,
+      hp: 0,
+      stage: 'Cayendo',
+      fallDirX: nx,
+      fallDirZ: nz,
+      tiltRad: Math.max(tree.tiltRad, 0.14),
+      angularVel: Math.max(tree.angularVel, 0.45),
+      branchesBroken: tree.branchesBroken + 2,
+      creakTriggered: true,
+      useDamagedMesh: true,
+    };
+  }
+  if (ratio < 0.4) {
+    const lean = 0.14 + (0.4 - ratio) * 0.48;
+    return {
+      ...tree,
+      hp,
+      stage: 'Debilitado',
+      fallDirX: nx,
+      fallDirZ: nz,
+      tiltRad: Math.max(tree.tiltRad, lean),
+      branchesBroken: tree.stage === 'Debilitado' ? tree.branchesBroken : tree.branchesBroken + 1,
+      creakTriggered: true,
+      useDamagedMesh: true,
+    };
+  }
+  if (ratio < 0.7) {
+    return {
+      ...tree,
+      hp,
+      stage: 'Astillado',
+      fallDirX: nx,
+      fallDirZ: nz,
+      branchesBroken: tree.stage === 'Intacto' ? tree.branchesBroken + 1 : tree.branchesBroken,
+    };
+  }
+  return { ...tree, hp, fallDirX: nx, fallDirZ: nz };
+}
+
+/** Avanza la caída angular con torque gravitatorio, rebote al suelo y cobertura final. */
+export function stepProgressiveTree(tree: ProgressiveTreeState, dtSecs: number): ProgressiveTreeState {
+  if (tree.stage !== 'Cayendo' || dtSecs <= 0) return tree;
+  const alpha = 1.5 * (GRAVITY / PINE_LENGTH_M) * Math.sin(Math.max(tree.tiltRad, 0.08));
+  let angularVel = tree.angularVel + alpha * dtSecs;
+  let tiltRad = tree.tiltRad + angularVel * dtSecs;
+  let bounceCount = tree.bounceCount;
+  let stage: TreeDamageStage = tree.stage;
+  let coverReady = tree.coverReady;
+
+  if (tiltRad >= Math.PI / 2) {
+    tiltRad = Math.PI / 2;
+    if (bounceCount < 2 && Math.abs(angularVel) > 0.35) {
+      angularVel = -angularVel * RESTITUTION;
+      bounceCount += 1;
+    } else {
+      angularVel = 0;
+      stage = 'Caido';
+      coverReady = true;
+    }
+  }
+
+  return { ...tree, tiltRad, angularVel, bounceCount, stage, coverReady };
+}
+
+export interface MuzzleFlashSample {
+  visible: boolean;
+  scaleLength: number;
+  scaleRadius: number;
+  emissiveIntensity: number;
+}
+
+/** Evalúa la envolvente del fogonazo 7.62 (~72 ms) igual que `engine/src/animation/mod.rs`. */
+export function sampleMuzzleFlash(
+  elapsedSecs: number,
+  durationSecs = 0.072,
+  peakEmissive = 8.5,
+): MuzzleFlashSample {
+  if (elapsedSecs < 0 || elapsedSecs >= durationSecs || durationSecs <= 0) {
+    return { visible: false, scaleLength: 0, scaleRadius: 0, emissiveIntensity: 0 };
+  }
+  const t = Math.min(1, Math.max(0, elapsedSecs / durationSecs));
+  const peakT = 0.22;
+  const envelope = t <= peakT ? t / peakT : Math.pow(Math.max(0, (1 - t) / (1 - peakT)), 1.35);
+  const flicker = 0.9 + 0.14 * Math.abs(Math.sin(t * Math.PI * 5));
+  return {
+    visible: envelope > 0.02,
+    scaleLength: 1.28 * envelope * flicker,
+    scaleRadius: 1.15 * envelope,
+    emissiveIntensity: peakEmissive * envelope * flicker,
+  };
+}
+

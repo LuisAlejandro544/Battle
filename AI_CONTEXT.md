@@ -32,13 +32,15 @@ Contexto técnico conciso y verificado para cualquier modelo de IA que trabaje e
 ## 4. Qué existe realmente vs qué está pendiente
 
 - **Verificado en consola:**
-  - Los 5 modelos `.glb` en `android/app/src/main/assets/models/` y `public/models/` fueron compilados realmente con **Sculta `v0.6.0`**.
-  - Los 6 PNG en `src/assets/renders/` fueron renderizados realmente con **Sculta `v0.6.0`**.
-  - Sintaxis Python de `assets_src/blender/*.py` validada con `python3 -m py_compile`.
-  - Entrada web `src/App.tsx` muestra `Hello World`.
+  - Los **7 modelos `.glb`** (`fusil_asalto_762`, `fogonazo_762`, `casa_bosque_modulos`, `soldado_bloque_alpha`, `arbol_pino_destructible`, `arbol_pino_danado`, `bosque_tactico_5v5`) en `android/app/src/main/assets/models/` y `public/models/` fueron compilados realmente con **Sculta `v0.6.0`**.
+  - Los **9 PNG** en `src/assets/renders/` fueron renderizados realmente e inspeccionados visualmente con **Sculta `v0.6.0`**.
+  - Sintaxis Python de los 6 scripts en `assets_src/blender/*.py` validada con `python3 -m py_compile`.
+  - Módulos nuevos de motor (`engine/src/animation/mod.rs`, tala progresiva en `engine/src/destruction/mod.rs`) y configs Lua `5.5.1` (`lua/config/animaciones.lua`, `lua/config/destruccion_arboles.lua`).
+  - Pruebas unitarias espejo (`npx tsx --test src/game/forestSim.test.ts`): `5/5` pasando.
+  - Entrada web `src/App.tsx` muestra únicamente `Hello World`.
 - **Pendiente de ejecutar en GitHub Actions (no instalado en el contenedor actual):**
   - `rustc` / `cargo` (`cargo check`, `cargo test`, `cargo clean`).
-  - `blender` (rigging de soldados, terreno ondulado extendido y re-exportación `.glb`).
+  - `blender` (rigging de soldados, horneado NLA de `fogonazo_762.glb` y combate, terreno ondulado extendido y re-exportación `.glb`).
   - `cargo-ndk` + Android SDK/NDK + Gradle (`assembleDebug` para `arm64-v8a`).
 - **Pendiente de implementar en el motor Rust:**
   - Swapchain real de Vulkan `1.1` con `VK_KHR_android_surface` y render pass 3D + HUD `clay-layout`.

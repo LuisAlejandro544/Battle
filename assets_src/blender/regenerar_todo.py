@@ -26,9 +26,11 @@ def main() -> None:
 
     jobs = [
         ("fusil_asalto_762_piezas.sculta", "fusil_asalto_762.glb", "fusil_asalto_762_iso.png", "iso"),
+        ("fogonazo_762.sculta", "fogonazo_762.glb", "fogonazo_762_iso.png", "iso"),
         ("casa_bosque_modulos.sculta", "casa_bosque_modulos.glb", "casa_bosque_modulos_iso.png", "iso"),
         ("personaje_bloque_piezas.sculta", "soldado_bloque_alpha.glb", "soldado_bloque_quad.png", "quad"),
         ("arbol_pino_destructible.sculta", "arbol_pino_destructible.glb", "arbol_pino_iso.png", "iso"),
+        ("arbol_pino_danado.sculta", "arbol_pino_danado.glb", "arbol_pino_danado_iso.png", "iso"),
         ("bosque_tactico_5v5.sculta", "bosque_tactico_5v5.glb", "bosque_tactico_5v5_iso.png", "iso"),
     ]
 
@@ -41,10 +43,20 @@ def main() -> None:
             os.path.join(ROOT, "assets_src", "sculta", src),
         ])
 
+    # Render ortográfico cuádruple adicional del fogonazo para inspección de pétalos y gases.
+    run([
+        sculta_bin, "eval", "--scene", "--no-strict",
+        "--render", os.path.join(OUT_RENDERS, "fogonazo_762_quad.png"),
+        "--view", "quad", "--aa", "--size", "960",
+        os.path.join(ROOT, "assets_src", "sculta", "fogonazo_762.sculta"),
+    ])
+
     if os.environ.get("SKIP_BLENDER", "0") != "1":
-        run([blender_bin, "-b", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_fusil_asalto_762.py"), "--", "--from-sculta", os.path.join(OUT_MODELS, "fusil_asalto_762.glb"), "--out", os.path.join(OUT_MODELS, "fusil_asalto_762.glb")])
-        run([blender_bin, "-b", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_soldado_bloque.py"), "--", "--team", "bravo", "--from-sculta", os.path.join(OUT_MODELS, "soldado_bloque_alpha.glb"), "--out", os.path.join(OUT_MODELS, "soldado_bloque_bravo.glb")])
-        run([blender_bin, "-b", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_mapa_bosque.py"), "--", "--cabin-glb", os.path.join(OUT_MODELS, "casa_bosque_modulos.glb"), "--out", os.path.join(OUT_MODELS, "mapa_bosque_5v5.glb")])
+        run([blender_bin, "-b", "--python-exit-code", "1", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_fusil_asalto_762.py"), "--", "--from-sculta", os.path.join(OUT_MODELS, "fusil_asalto_762.glb"), "--out", os.path.join(OUT_MODELS, "fusil_asalto_762.glb")])
+        run([blender_bin, "-b", "--python-exit-code", "1", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_soldado_bloque.py"), "--", "--team", "bravo", "--from-sculta", os.path.join(OUT_MODELS, "soldado_bloque_alpha.glb"), "--out", os.path.join(OUT_MODELS, "soldado_bloque_bravo.glb")])
+        run([blender_bin, "-b", "--python-exit-code", "1", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_mapa_bosque.py"), "--", "--cabin-glb", os.path.join(OUT_MODELS, "casa_bosque_modulos.glb"), "--out", os.path.join(OUT_MODELS, "mapa_bosque_5v5.glb")])
+        run([blender_bin, "-b", "--python-exit-code", "1", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_fogonazo_animado.py"), "--", "--from-sculta", os.path.join(OUT_MODELS, "fogonazo_762.glb"), "--out", os.path.join(OUT_MODELS, "fogonazo_762.glb")])
+        run([blender_bin, "-b", "--python-exit-code", "1", "-P", os.path.join(ROOT, "assets_src", "blender", "generar_animaciones_combate.py"), "--", "--weapon-in", os.path.join(OUT_MODELS, "fusil_asalto_762.glb"), "--weapon-out", os.path.join(OUT_MODELS, "fusil_asalto_762.glb"), "--soldier-in", os.path.join(OUT_MODELS, "soldado_bloque_alpha.glb"), "--soldier-out", os.path.join(OUT_MODELS, "soldado_bloque_alpha.glb")])
 
     print("Regeneración completa.")
 
