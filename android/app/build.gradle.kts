@@ -50,6 +50,38 @@ kotlin {
     }
 }
 
+// Tarea obligatoria de compilación de shaders GLSL -> SPIR-V usando glslc del Android NDK
+tasks.register("compilarShadersVulkan") {
+    val shaderSrcDir = file("../../engine/shaders")
+    val shaderOutDir = file("src/main/assets/shaders")
+    inputs.dir(shaderSrcDir)
+    outputs.dir(shaderOutDir)
+
+    doLast {
+        val ndkHome = System.getenv("ANDROID_NDK_HOME")
+            ?: file("${System.getenv("ANDROID_HOME") ?: ""}/ndk/${android.ndkVersion}").takeIf { it.exists() }?.absolutePath
+            ?: throw GradleException("ANDROID_NDK_HOME no definido; se requiere glslc del NDK para compilar shaders Vulkan 1.1.")
+        val glslc = file("$ndkHome/shader-tools/linux-x86_64/glslc").takeIf { it.exists() }
+            ?: file("$ndkHome/shader-tools/windows-x86_64/glslc.exe").takeIf { it.exists() }
+            ?: file("$ndkHome/shader-tools/darwin-x86_64/glslc").takeIf { it.exists() }
+            ?: throw GradleException("No se encontró glslc en $ndkHome/shader-tools.")
+
+        shaderOutDir.mkdirs()
+        val nombres = listOf("escena.vert", "escena.frag", "hud.vert", "hud.frag")
+        nombres.forEach { nombre ->
+            val src = file("${shaderSrcDir.absolutePath}/$nombre")
+            val out = file("${shaderOutDir.absolutePath}/$nombre.spv")
+            val proc = ProcessBuilder(glslc.absolutePath, "--target-env=vulkan1.1", src.absolutePath, "-o", out.absolutePath)
+                .inheritIO()
+                .start()
+            val code = proc.waitFor()
+            if (code != 0) {
+                throw GradleException("Falló glslc al compilar $nombre (código $code).")
+            }
+        }
+    }
+}
+
 // Tarea obligatoria de compilación nativa Rust (libmotor_bosque.so) para arm64-v8a
 tasks.register<Exec>("compilarMotorRustArm64") {
     workingDir = file("../../engine")
@@ -62,7 +94,7 @@ tasks.register<Exec>("compilarMotorRustArm64") {
 }
 
 tasks.named("preBuild") {
-    dependsOn("compilarMotorRustArm64")
+    dependsOn("compilarShadersVulkan", "compilarMotorRustArm64")
 }
 
 dependencies {

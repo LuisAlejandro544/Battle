@@ -1,6 +1,9 @@
 //! Configuración e inicialización de Vulkan 1.1 obligatorio para Android 64 bits (arm64-v8a).
 //! Este módulo evita cualquier fallback a OpenGL ES: el juego exige GPU compatible con Vulkan 1.1.
 
+pub mod hud_builder;
+pub mod vulkan_backend;
+
 use ash::vk;
 
 /// Parámetros del renderizador Vulkan 1.1 para dispositivos móviles.
@@ -10,7 +13,7 @@ pub struct VulkanConfig {
     pub viewport_width: u32,
     pub viewport_height: u32,
     pub target_fps: u32,
-    pub enable_msaa_2x: bool,
+    pub quality_level: u32,
     pub max_frames_in_flight: usize,
 }
 
@@ -22,14 +25,14 @@ impl VulkanConfig {
             viewport_width: width.max(1),
             viewport_height: height.max(1),
             target_fps: 60,
-            enable_msaa_2x: true,
+            quality_level: 1,
             max_frames_in_flight: 2,
         }
     }
 }
 
 /// Estado resumido del contexto Vulkan 1.1 preparado para swapchain (`VK_KHR_android_surface`)
-/// y render pass dual: geometría 3D (.glb) + overlay HUD emitido por `clay-layout` (Zlib).
+/// y render pass dual: geometría 3D (.glb) + overlay HUD táctil desde Lua 5.5.1.
 #[derive(Debug)]
 pub struct VulkanContext {
     pub config: VulkanConfig,

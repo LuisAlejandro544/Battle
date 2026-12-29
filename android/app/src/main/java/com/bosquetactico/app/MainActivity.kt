@@ -3,21 +3,25 @@ package com.bosquetactico.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.bosquetactico.app.bridge.MotorNativo
+import com.bosquetactico.app.ui.pantallas.*
+import com.bosquetactico.app.ui.theme.ColoresTacticos
+import com.bosquetactico.app.ui.theme.TemaBosqueTactico
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Pantallas separadas de la interfaz móvil en Kotlin 2.5.0 + Jetpack Compose.
- * Cada apartado tiene su propia vista y botones dedicados en lugar de amontonar todo.
+ * Actividad principal de Bosque Táctico 5vs5 en Kotlin 2.5.0 + Jetpack Compose.
+ * Configura pantalla completa inmersiva, inicializa Rust + Lua 5.5.1 en `Dispatchers.IO`
+ * y coordina las pantallas separadas del juego.
  */
 enum class PantallaApp {
     MENU_PRINCIPAL,
@@ -30,123 +34,140 @@ enum class PantallaApp {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        activarModoInmersivo()
         setContent {
-            AplicacionBosqueTactico()
+            TemaBosqueTactico {
+                AplicacionBosqueTactico()
+            }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) activarModoInmersivo()
+    }
+
+    private fun activarModoInmersivo() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 }
 
 @Composable
 fun AplicacionBosqueTactico() {
+    val context = LocalContext.current
     var pantalla by remember { mutableStateOf(PantallaApp.MENU_PRINCIPAL) }
     var equipoSeleccionado by remember { mutableStateOf("Alpha") }
     var limiteFps by remember { mutableIntStateOf(60) }
+    var calidadVulkan by remember { mutableIntStateOf(1) }
+    var sensibilidad by remember { mutableFloatStateOf(1.0f) }
+    var opacidadHud by remember { mutableFloatStateOf(0.88f) }
+    var escalaHud by remember { mutableFloatStateOf(1.0f) }
 
-    // Inicialización fuera del hilo principal usando corrutinas
+    var versionMotor by remember { mutableStateOf("Iniciando Rust...") }
+    var errorMotor by remember { mutableStateOf("") }
+    var armaLua by remember { mutableStateOf(InfoArmaLua()) }
+    var diagnostico by remember { mutableStateOf(DiagnosticoMotor()) }
+
+    // Inicialización real de Rust + Lua 5.5.1 leyendo assets internos fuera del hilo principal.
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            // Carga futura de configuración local Lua 5.5 desde assets
+            val ok = runCatching { MotorNativo.inicializarMotor(context.assets) }
+                .getOrElse {
+                    errorMotor = it.message ?: "No se pudo cargar libmotor_bosque.so"
+                    false
+                }
+            if (ok) {
+                versionMotor = MotorNativo.obtenerVersionMotor()
+                armaLua = InfoArmaLua.desdeTexto(MotorNativo.obtenerInfoArmaLua())
+                diagnostico = DiagnosticoMotor.desdeTexto(MotorNativo.obtenerDiagnostico())
+                MotorNativo.establecerEquipo(if (equipoSeleccionado == "Bravo") 1 else 0)
+                MotorNativo.configurarGraficosVulkan(calidadVulkan, limiteFps)
+                MotorNativo.configurarControles(sensibilidad, opacidadHud, escalaHud)
+                errorMotor = ""
+            } else if (errorMotor.isEmpty()) {
+                errorMotor = runCatching { MotorNativo.obtenerUltimoError() }
+                    .getOrDefault("Error inicializando Lua 5.5.1 en Rust.")
+            }
+        }
+    }
+
+    LaunchedEffect(pantalla) {
+        if (pantalla == PantallaApp.AJUSTES_VULKAN) {
+            diagnostico = withContext(Dispatchers.IO) {
+                runCatching { DiagnosticoMotor.desdeTexto(MotorNativo.obtenerDiagnostico()) }
+                    .getOrDefault(diagnostico)
+            }
         }
     }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFF141813),
-        contentColor = Color(0xFFEDEFE8)
+        color = ColoresTacticos.FondoOscuro,
+        contentColor = ColoresTacticos.TextoPrincipal
     ) {
         when (pantalla) {
             PantallaApp.MENU_PRINCIPAL -> PantallaMenu(
+                equipoSeleccionado = equipoSeleccionado,
+                limiteFps = limiteFps,
+                nombreArmaLua = armaLua.nombre,
+                versionMotor = versionMotor,
+                errorMotor = errorMotor,
+                onDesplegar = {
+                    MotorNativo.establecerEquipo(if (equipoSeleccionado == "Bravo") 1 else 0)
+                    pantalla = PantallaApp.EN_PARTIDA
+                },
                 onIrMapa = { pantalla = PantallaApp.MAPA_BOSQUE_5V5 },
                 onIrArsenal = { pantalla = PantallaApp.ARSENAL_762 },
                 onIrAjustes = { pantalla = PantallaApp.AJUSTES_VULKAN }
             )
             PantallaApp.MAPA_BOSQUE_5V5 -> PantallaMapa(
                 equipo = equipoSeleccionado,
-                onCambiarEquipo = { equipoSeleccionado = it },
-                onJugar = { pantalla = PantallaApp.EN_PARTIDA },
+                onCambiarEquipo = {
+                    equipoSeleccionado = it
+                    MotorNativo.establecerEquipo(if (it == "Bravo") 1 else 0)
+                },
+                onJugar = {
+                    MotorNativo.establecerEquipo(if (equipoSeleccionado == "Bravo") 1 else 0)
+                    pantalla = PantallaApp.EN_PARTIDA
+                },
                 onVolver = { pantalla = PantallaApp.MENU_PRINCIPAL }
             )
             PantallaApp.ARSENAL_762 -> PantallaArsenal(
+                arma = armaLua,
                 onVolver = { pantalla = PantallaApp.MENU_PRINCIPAL }
             )
             PantallaApp.AJUSTES_VULKAN -> PantallaAjustes(
                 limiteFps = limiteFps,
-                onCambiarFps = { limiteFps = it },
+                calidadVulkan = calidadVulkan,
+                sensibilidad = sensibilidad,
+                opacidadHud = opacidadHud,
+                escalaHud = escalaHud,
+                diagnostico = diagnostico,
+                onCambiarFps = {
+                    limiteFps = it
+                    MotorNativo.configurarGraficosVulkan(calidadVulkan, it)
+                },
+                onCambiarCalidad = {
+                    calidadVulkan = it
+                    MotorNativo.configurarGraficosVulkan(it, limiteFps)
+                },
+                onCambiarControles = { s, op, es ->
+                    sensibilidad = s
+                    opacidadHud = op
+                    escalaHud = es
+                    MotorNativo.configurarControles(s, op, es)
+                },
                 onVolver = { pantalla = PantallaApp.MENU_PRINCIPAL }
             )
             PantallaApp.EN_PARTIDA -> PantallaPartidaVulkan(
                 equipo = equipoSeleccionado,
+                limiteFps = limiteFps,
                 onSalir = { pantalla = PantallaApp.MENU_PRINCIPAL }
             )
-        }
-    }
-}
-
-@Composable
-private fun PantallaMenu(onIrMapa: () -> Unit, onIrArsenal: () -> Unit, onIrAjustes: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.Start
-    ) {
-        Text("Bosque Táctico", fontSize = 36.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text("Escaramuza 5vs5 · Rust · Vulkan 1.1 · Lua 5.5", fontSize = 14.sp, color = Color(0xFFA7B09E))
-        Spacer(Modifier.height(28.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onIrMapa) { Text("Jugar 5vs5") }
-            OutlinedButton(onClick = onIrArsenal) { Text("Arsenal") }
-            OutlinedButton(onClick = onIrAjustes) { Text("Ajustes") }
-        }
-    }
-}
-
-@Composable
-private fun PantallaMapa(equipo: String, onCambiarEquipo: (String) -> Unit, onJugar: () -> Unit, onVolver: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Mapa: Bosque Táctico 5vs5", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-        Text("Máximo 10 combatientes (5 Alpha vs 5 Bravo). Cabaña y pinos destructibles.")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { onCambiarEquipo("Alpha") }) { Text(if (equipo == "Alpha") "Alpha (Elegido)" else "Equipo Alpha") }
-            Button(onClick = { onCambiarEquipo("Bravo") }) { Text(if (equipo == "Bravo") "Bravo (Elegido)" else "Equipo Bravo") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onJugar) { Text("Desplegar en Bosque") }
-            OutlinedButton(onClick = onVolver) { Text("Volver") }
-        }
-    }
-}
-
-@Composable
-private fun PantallaArsenal(onVolver: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Arsenal", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-        Text("Fusil Asalto 7.62 · Calibre 7.62x39 · Daño 34 · Cargador 30 · 600 RPM")
-        OutlinedButton(onClick = onVolver) { Text("Volver") }
-    }
-}
-
-@Composable
-private fun PantallaAjustes(limiteFps: Int, onCambiarFps: (Int) -> Unit, onVolver: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Ajustes Gráficos (Vulkan 1.1)", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(30, 60, 90).forEach { fps ->
-                OutlinedButton(onClick = { onCambiarFps(fps) }) {
-                    Text(if (limiteFps == fps) "$fps FPS (Activo)" else "$fps FPS")
-                }
-            }
-        }
-        OutlinedButton(onClick = onVolver) { Text("Volver") }
-    }
-}
-
-@Composable
-private fun PantallaPartidaVulkan(equipo: String, onSalir: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Superficie Vulkan 1.1 activa · Equipo $equipo", modifier = Modifier.align(Alignment.TopStart))
-        OutlinedButton(onClick = onSalir, modifier = Modifier.align(Alignment.TopEnd)) {
-            Text("Pausa")
         }
     }
 }

@@ -69,7 +69,11 @@ jobs:
           cargo check --all-targets
           cargo test
 
-      - name: Compilar APK arm64-v8a con Rust incluido en Gradle
+      - name: Verificar glslc del NDK para shaders Vulkan 1.1
+        run: |
+          ls -la "$ANDROID_NDK_HOME/shader-tools/linux-x86_64/glslc"
+
+      - name: Compilar APK arm64-v8a con Shaders SPIR-V y Rust incluidos en Gradle
         working-directory: android
         run: gradle assembleDebug
 
@@ -79,5 +83,6 @@ jobs:
           name: bosque-tactico-arm64-vulkan11
           path: |
             android/app/build/outputs/apk/debug/*.apk
+            android/app/src/main/assets/shaders/*.spv
             src/assets/renders/*.png
             android/app/src/main/assets/models/*.glb
