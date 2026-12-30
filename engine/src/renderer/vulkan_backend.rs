@@ -24,13 +24,14 @@ pub enum MeshId {
     PineDamaged,
     Soldier,
     Rifle762,
+    FpsHands,
     MuzzleFlash762,
     BoxUnit,
     TracerUnit,
 }
 
 impl MeshId {
-    pub const COUNT: usize = 9;
+    pub const COUNT: usize = 10;
     pub fn index(self) -> usize {
         self as usize
     }

@@ -15,7 +15,7 @@
         android:allowBackup="true"
         android:label="Bosque Táctico"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        android:theme="@style/TemaJuegoPantallaCompleta">
         <activity
             android:name=".MainActivity"
             android:exported="true"

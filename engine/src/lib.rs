@@ -210,6 +210,7 @@ impl EngineRuntime {
             TOUCH_DOWN => {
                 if hit_test_circle(layout, "btn_disparar", x, y, width, height, scale).is_some() {
                     self.touch.fire_pointer = Some(pointer_id);
+                    self.touch.fire_last_px = [x, y];
                     self.touch.fire_pressed = true;
                     return;
                 }
@@ -234,11 +235,14 @@ impl EngineRuntime {
                     return;
                 }
 
-                // Mitad izquierda: joystick flotante táctil de movimiento.
+                // Mitad izquierda: joystick flotante con margen seguro frente a bordes/cámara.
                 if x < width * 0.45 && self.touch.joy_pointer.is_none() {
+                    let joy_r = (height / 420.0).clamp(0.85, 2.4) * 52.0 * scale;
+                    let ox = x.clamp(joy_r * 0.65, width * 0.45);
+                    let oy = y.clamp(joy_r * 0.65, (height - joy_r * 0.65).max(joy_r * 0.65));
                     self.touch.joy_pointer = Some(pointer_id);
                     self.touch.joy_active = true;
-                    self.touch.joy_origin_px = [x, y];
+                    self.touch.joy_origin_px = [ox, oy];
                     self.touch.joy_dx = 0.0;
                     self.touch.joy_dy = 0.0;
                     return;
@@ -252,28 +256,63 @@ impl EngineRuntime {
             }
             TOUCH_MOVE => {
                 if self.touch.joy_pointer == Some(pointer_id) {
-                    let max_r = (height / 420.0).clamp(0.85, 2.8) * 60.0 * scale;
-                    let dx = x - self.touch.joy_origin_px[0];
-                    let dy = self.touch.joy_origin_px[1] - y;
-                    let len = (dx * dx + dy * dy).sqrt();
+                    let max_r = (height / 420.0).clamp(0.85, 2.4) * 52.0 * scale;
+                    let mut dx = x - self.touch.joy_origin_px[0];
+                    let mut dy_screen = y - self.touch.joy_origin_px[1];
+                    let len = (dx * dx + dy_screen * dy_screen).sqrt();
+                    // Re-centrado dinámico: al superar el radio máximo la base sigue suavemente al pulgar
+                    // para que cambiar de izquierda a derecha sea instantáneo.
                     if len > max_r {
-                        self.touch.joy_dx = dx / len;
-                        self.touch.joy_dy = dy / len;
+                        let excess = len - max_r;
+                        let nx = dx / len;
+                        let ny = dy_screen / len;
+                        self.touch.joy_origin_px[0] += nx * excess;
+                        self.touch.joy_origin_px[1] += ny * excess;
+                        self.touch.joy_origin_px[0] = self.touch.joy_origin_px[0].clamp(max_r * 0.5, width * 0.45);
+                        self.touch.joy_origin_px[1] = self.touch.joy_origin_px[1].clamp(max_r * 0.5, (height - max_r * 0.5).max(max_r * 0.5));
+                        dx = x - self.touch.joy_origin_px[0];
+                        dy_screen = y - self.touch.joy_origin_px[1];
+                    }
+                    let clamped_len = (dx * dx + dy_screen * dy_screen).sqrt();
+                    let norm = (clamped_len / max_r.max(1.0)).clamp(0.0, 1.0);
+                    let deadzone = 0.08;
+                    if norm <= deadzone {
+                        self.touch.joy_dx = 0.0;
+                        self.touch.joy_dy = 0.0;
                     } else {
-                        self.touch.joy_dx = dx / max_r.max(1.0);
-                        self.touch.joy_dy = dy / max_r.max(1.0);
+                        let scaled = ((norm - deadzone) / (1.0 - deadzone)).clamp(0.0, 1.0);
+                        let inv = if clamped_len > 0.001 { 1.0 / clamped_len } else { 0.0 };
+                        // Respuesta rápida al inicio para esquivar y strafear cómodo.
+                        let resp = scaled.powf(0.92);
+                        self.touch.joy_dx = dx * inv * resp;
+                        self.touch.joy_dy = (-dy_screen) * inv * resp;
                     }
                 } else if self.touch.look_pointer == Some(pointer_id) {
                     let dx = x - self.touch.look_last_px[0];
                     let dy = y - self.touch.look_last_px[1];
                     self.touch.look_last_px = [x, y];
 
-                    let ads_mul = if self.match_state.player_ads { 0.55 } else { 1.0 };
-                    let sens = 0.0044 * self.look_sensitivity.clamp(0.3, 2.5) * ads_mul;
+                    let ads_mul = if self.match_state.player_ads { 0.58 } else { 1.0 };
+                    let sens = 0.0046 * self.look_sensitivity.clamp(0.3, 2.5) * ads_mul;
                     if let Some(pidx) = self.match_state.player_index() {
                         let u = &mut self.match_state.units[pidx];
                         u.yaw_rad -= dx * sens;
                         u.pitch_rad = (u.pitch_rad - dy * sens).clamp(-1.05, 1.05);
+                    }
+                } else if self.touch.fire_pointer == Some(pointer_id) {
+                    // Permite apuntar hacia los lados y arriba/abajo MIENTRAS se mantiene pulsado Disparar.
+                    let dx = x - self.touch.fire_last_px[0];
+                    let dy = y - self.touch.fire_last_px[1];
+                    self.touch.fire_last_px = [x, y];
+
+                    if self.touch.look_pointer.is_none() && (dx.abs() > 0.1 || dy.abs() > 0.1) {
+                        let ads_mul = if self.match_state.player_ads { 0.58 } else { 1.0 };
+                        let sens = 0.0046 * self.look_sensitivity.clamp(0.3, 2.5) * ads_mul;
+                        if let Some(pidx) = self.match_state.player_index() {
+                            let u = &mut self.match_state.units[pidx];
+                            u.yaw_rad -= dx * sens;
+                            u.pitch_rad = (u.pitch_rad - dy * sens).clamp(-1.05, 1.05);
+                        }
                     }
                 }
             }
@@ -756,8 +795,8 @@ impl EngineRuntime {
             } else {
                 [1.48, 0.52, 0.42, 0.58]
             };
-            let bob = (u.walk_phase).sin().abs() * 0.05;
-            let body_xf = Mat4::from_translation(Vec3::new(u.position.x, u.position.y - 0.18 + bob, u.position.z))
+            let bob = (u.walk_phase).sin().abs() * 0.04;
+            let body_xf = Mat4::from_translation(Vec3::new(u.position.x, u.position.y + bob, u.position.z))
                 * Mat4::from_rotation_y(u.yaw_rad);
             self.world_draws.push(SceneDrawCmd {
                 mesh: MeshId::Soldier,
@@ -769,16 +808,17 @@ impl EngineRuntime {
                 is_viewmodel: false,
             });
 
-            // Fusil 7.62 alineado al frente (+Z del soldado) usando eje +X del arma.
+            // Fusil 7.62 alineado exactamente entre ambas manos enguantadas del soldado
+            // (derecha -X en la empunadura, izquierda +X acunando el guardamanos).
             let fwd = Vec3::new(u.yaw_rad.sin(), 0.0, u.yaw_rad.cos());
             let rgt = fwd.cross(Vec3::Y).normalize_or_zero();
-            let gun_pos = u.position + Vec3::new(0.0, 1.24 + bob, 0.0) + fwd * 0.42 + rgt * 0.24;
+            let gun_pos = u.position + Vec3::new(0.0, 1.22 + bob, 0.0) + fwd * 0.46 + rgt * 0.23;
             let gun_xf = Mat4::from_cols(
                 fwd.extend(0.0),
                 Vec3::Y.extend(0.0),
                 rgt.extend(0.0),
                 gun_pos.extend(1.0),
-            ) * Mat4::from_scale(Vec3::splat(0.95));
+            );
             self.world_draws.push(SceneDrawCmd {
                 mesh: MeshId::Rifle762,
                 model: gun_xf,
@@ -790,7 +830,7 @@ impl EngineRuntime {
             });
 
             if u.muzzle_flash_secs > 0.0 {
-                let muzzle_pos = gun_xf.transform_point3(Vec3::new(0.59, 0.01, 0.01));
+                let muzzle_pos = gun_xf.transform_point3(Vec3::new(0.59, 0.008, 0.0));
                 let flash_xf = Mat4::from_cols(
                     fwd.extend(0.0),
                     Vec3::Y.extend(0.0),
@@ -871,9 +911,9 @@ impl EngineRuntime {
             let bob_y = (self.match_state.player_bob_phase * 2.0).sin().abs() * 0.012;
 
             let (side, drop, depth) = if self.match_state.player_ads {
-                (0.01, 0.145, 0.48)
+                (0.0, 0.145, 0.47)
             } else {
-                (0.22 + bob_x, 0.22 + bob_y, 0.52)
+                (0.21 + bob_x, 0.20 + bob_y, 0.50)
             };
             let gun_pos = cam_pos
                 + cam_forward * (depth + pose.kickback_m)
@@ -898,10 +938,20 @@ impl EngineRuntime {
                 alpha_override: 0.0,
                 is_viewmodel: true,
             });
+            // Manos y antebrazos cubicos bloqueados en las mismas coordenadas locales del fusil.
+            self.viewmodel_draws.push(SceneDrawCmd {
+                mesh: MeshId::FpsHands,
+                model: gun_xf,
+                tint: [1.0, 1.0, 1.0, 0.0],
+                emissive_boost: 0.0,
+                damage_flash: 0.0,
+                alpha_override: 0.0,
+                is_viewmodel: true,
+            });
 
             let flash = self.muzzle_flash.sample();
             if flash.visible {
-                let muzzle_world = gun_xf.transform_point3(Vec3::new(0.59, 0.015, 0.015));
+                let muzzle_world = gun_xf.transform_point3(Vec3::new(0.59, 0.008, 0.0));
                 let flash_basis = Mat4::from_cols(
                     cam_forward.extend(0.0),
                     cam_up.extend(0.0),

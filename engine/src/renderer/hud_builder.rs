@@ -28,6 +28,7 @@ pub struct TouchHudState {
     pub look_pointer: Option<i32>,
     pub look_last_px: [f32; 2],
     pub fire_pointer: Option<i32>,
+    pub fire_last_px: [f32; 2],
     pub fire_pressed: bool,
     pub opacity: f32,
     pub scale: f32,
@@ -220,55 +221,11 @@ pub fn build_hud_vertices(
         }
     }
 
-    // 4. Barra superior de marcador 5vs5 (Alpha vs Bravo).
-    let sb_w = (width * 0.34).clamp(220.0, 390.0);
-    let sb_h = 26.0 * (height / 540.0).clamp(0.85, 1.5);
-    let sb_x0 = (width - sb_w) * 0.5;
-    let sb_y0 = 14.0;
-    push_rect_px(out, px_to_ndc, sb_x0, sb_y0, sb_x0 + sb_w, sb_y0 + sb_h, [0.07, 0.10, 0.08, 0.78 * op]);
-    let target = match_state.kills_to_win.max(1) as f32;
-    let mid = sb_x0 + sb_w * 0.5;
-    let a_fill = (match_state.score_alpha as f32 / target).clamp(0.0, 1.0) * (sb_w * 0.44);
-    let b_fill = (match_state.score_bravo as f32 / target).clamp(0.0, 1.0) * (sb_w * 0.44);
-    push_rect_px(out, px_to_ndc, mid - a_fill - 4.0, sb_y0 + 4.0, mid - 4.0, sb_y0 + sb_h - 4.0, [0.22, 0.62, 0.88, 0.92]);
-    push_rect_px(out, px_to_ndc, mid + 4.0, sb_y0 + 4.0, mid + 4.0 + b_fill, sb_y0 + sb_h - 4.0, [0.88, 0.28, 0.22, 0.92]);
-    push_rect_outline(out, px_to_ndc, sb_x0, sb_y0, sb_x0 + sb_w, sb_y0 + sb_h, 1.5, [0.34, 0.44, 0.35, 0.8]);
+    // 4 y 5. El marcador 5vs5 y el panel inferior de HP/cargador 7.62 se dibujan ahora
+    // directamente en Jetpack Compose (PantallaPartida.kt) para garantizar alineación
+    // exacta con las cifras en cualquier densidad DPI y recorte de cámara.
 
-    // 5. Barra de salud del jugador (junto al centro inferior) y cargador 7.62.
-    if let Some(player) = match_state.player_unit() {
-        let hp_ratio = (player.hp / 100.0).clamp(0.0, 1.0);
-        let bw = (width * 0.22).clamp(150.0, 260.0);
-        let bh = 10.0 * (height / 540.0).clamp(0.85, 1.4);
-        let bx0 = (width - bw) * 0.5;
-        let by0 = height - bh - 28.0;
-        push_rect_px(out, px_to_ndc, bx0 - 2.0, by0 - 2.0, bx0 + bw + 2.0, by0 + bh + 2.0, [0.06, 0.08, 0.06, 0.78 * op]);
-        let hp_col = if hp_ratio > 0.5 {
-            [0.32, 0.78, 0.44, 0.95]
-        } else if hp_ratio > 0.25 {
-            [0.92, 0.68, 0.22, 0.95]
-        } else {
-            [0.90, 0.24, 0.20, 0.95]
-        };
-        push_rect_px(out, px_to_ndc, bx0, by0, bx0 + bw * hp_ratio, by0 + bh, hp_col);
-
-        // Segmentos de cargador 7.62 (30 balas).
-        let mag_max = match_state.primary_rifle.magazine_size.max(1);
-        let seg_w = bw / mag_max as f32;
-        let ay0 = by0 + bh + 6.0;
-        for i in 0..mag_max {
-            let filled = i < player.ammo;
-            let sx0 = bx0 + i as f32 * seg_w + 0.8;
-            let sx1 = bx0 + (i + 1) as f32 * seg_w - 0.8;
-            let col = if filled {
-                [0.92, 0.68, 0.24, 0.90]
-            } else {
-                [0.24, 0.28, 0.24, 0.45]
-            };
-            push_rect_px(out, px_to_ndc, sx0, ay0, sx1, ay0 + 6.0, col);
-        }
-    }
-
-    // 6. Controles táctiles leídos desde `lua/ui/hud_combate.lua`.
+    // 6. Controles táctiles rediseñados (leídos desde `lua/ui/hud_combate.lua`).
     for el in &layout.elements {
         if el.radius <= 0.0 {
             continue;
@@ -278,78 +235,161 @@ pub fn build_hud_vertices(
             "joystick_mov" => {
                 let base_x = if touch.joy_active { touch.joy_origin_px[0] } else { ex };
                 let base_y = if touch.joy_active { touch.joy_origin_px[1] } else { ey };
-                push_circle_px(out, px_to_ndc, base_x, base_y, rad, 28, [0.08, 0.12, 0.09, 0.36 * op]);
-                push_ring_px(out, px_to_ndc, base_x, base_y, rad, 2.2, 32, [0.85, 0.88, 0.80, 0.60 * op]);
-                let thumb_x = base_x + touch.joy_dx * rad * 0.58;
-                let thumb_y = base_y - touch.joy_dy * rad * 0.58;
-                let thumb_col = if touch.joy_active {
-                    [0.92, 0.70, 0.26, 0.86 * op]
+                let ring_col = if touch.joy_active {
+                    [0.94, 0.74, 0.30, 0.78 * op]
                 } else {
-                    [0.78, 0.84, 0.76, 0.58 * op]
+                    [0.82, 0.88, 0.82, 0.46 * op]
                 };
-                push_circle_px(out, px_to_ndc, thumb_x, thumb_y, rad * 0.38, 22, thumb_col);
+                // Base radial limpia + anillo interior sutil + marcas cardinales.
+                push_circle_px(out, px_to_ndc, base_x, base_y, rad, 32, [0.06, 0.10, 0.07, 0.34 * op]);
+                push_ring_px(out, px_to_ndc, base_x, base_y, rad, 2.0, 32, ring_col);
+                push_ring_px(out, px_to_ndc, base_x, base_y, rad * 0.56, 1.2, 24, [0.85, 0.90, 0.85, 0.22 * op]);
+                let tick = rad * 0.14;
+                let tick_col = [0.90, 0.94, 0.88, 0.50 * op];
+                push_line_px(out, px_to_ndc, base_x, base_y - rad + 2.0, base_x, base_y - rad + 2.0 + tick, 2.0, tick_col);
+                push_line_px(out, px_to_ndc, base_x, base_y + rad - 2.0, base_x, base_y + rad - 2.0 - tick, 2.0, tick_col);
+                push_line_px(out, px_to_ndc, base_x - rad + 2.0, base_y, base_x - rad + 2.0 + tick, base_y, 2.0, tick_col);
+                push_line_px(out, px_to_ndc, base_x + rad - 2.0, base_y, base_x + rad - 2.0 - tick, base_y, 2.0, tick_col);
+
+                let thumb_x = base_x + touch.joy_dx * rad * 0.66;
+                let thumb_y = base_y - touch.joy_dy * rad * 0.66;
+                if touch.joy_active && (touch.joy_dx.abs() > 0.05 || touch.joy_dy.abs() > 0.05) {
+                    push_line_px(out, px_to_ndc, base_x, base_y, thumb_x, thumb_y, 3.0, [0.94, 0.72, 0.26, 0.50 * op]);
+                }
+                let thumb_col = if touch.joy_active {
+                    [0.95, 0.72, 0.26, 0.90 * op]
+                } else {
+                    [0.82, 0.86, 0.80, 0.62 * op]
+                };
+                push_circle_px(out, px_to_ndc, thumb_x, thumb_y, rad * 0.34, 24, thumb_col);
+                push_ring_px(out, px_to_ndc, thumb_x, thumb_y, rad * 0.34, 1.8, 24, [1.0, 0.98, 0.92, 0.72 * op]);
             }
             "btn_disparar" => {
                 let active = touch.fire_pressed;
                 let bg = if active {
-                    [0.92, 0.52, 0.14, 0.82 * op]
+                    [0.94, 0.48, 0.14, 0.88 * op]
                 } else {
-                    [0.86, 0.58, 0.16, 0.48 * op]
+                    [0.88, 0.58, 0.16, 0.56 * op]
                 };
-                push_circle_px(out, px_to_ndc, ex, ey, rad, 28, bg);
-                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.6, 32, [1.0, 0.82, 0.36, 0.90 * op]);
-                // Icono de bala / retícula de disparo.
-                let icon_col = [1.0, 0.97, 0.90, 0.95 * op];
-                push_ring_px(out, px_to_ndc, ex, ey, rad * 0.42, 2.2, 20, icon_col);
-                push_rect_px(out, px_to_ndc, ex - rad * 0.62, ey - 1.5, ex + rad * 0.62, ey + 1.5, icon_col);
-                push_rect_px(out, px_to_ndc, ex - 1.5, ey - rad * 0.62, ex + 1.5, ey + rad * 0.62, icon_col);
+                push_circle_px(out, px_to_ndc, ex, ey, rad, 32, bg);
+                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.8, 32, [1.0, 0.86, 0.44, 0.95 * op]);
+                if active {
+                    push_ring_px(out, px_to_ndc, ex, ey, rad * 1.12, 2.2, 32, [1.0, 0.74, 0.28, 0.55 * op]);
+                }
+                // Icono nítido de cartucho/bala inclinada 45° hacia arriba-derecha.
+                let col = [1.0, 0.97, 0.90, 0.98 * op];
+                let d = 0.707_106_77_f32; // cos/sin 45°
+                let px_rot = |u: f32, v: f32| -> (f32, f32) {
+                    (ex + (u * d - v * d) * rad, ey - (u * d + v * d) * rad)
+                };
+                // Casquillo rectangular.
+                let c0 = px_rot(-0.40, -0.14);
+                let c1 = px_rot(0.06, -0.14);
+                let c2 = px_rot(0.06, 0.14);
+                let c3 = px_rot(-0.40, 0.14);
+                push_tri_px(out, &px_to_ndc, c0, c1, c2, col);
+                push_tri_px(out, &px_to_ndc, c0, c2, c3, col);
+                // Ranura de culote en la base del casquillo.
+                let r0 = px_rot(-0.48, -0.16);
+                let r1 = px_rot(-0.42, -0.16);
+                let r2 = px_rot(-0.42, 0.16);
+                let r3 = px_rot(-0.48, 0.16);
+                push_tri_px(out, &px_to_ndc, r0, r1, r2, col);
+                push_tri_px(out, &px_to_ndc, r0, r2, r3, col);
+                // Ojiva puntiaguda.
+                let t0 = px_rot(0.10, -0.13);
+                let t1 = px_rot(0.48, 0.0);
+                let t2 = px_rot(0.10, 0.13);
+                push_tri_px(out, &px_to_ndc, t0, t1, t2, col);
             }
             "btn_apuntar" => {
                 let active = match_state.player_ads;
                 let bg = if active {
-                    [0.24, 0.64, 0.88, 0.76 * op]
+                    [0.20, 0.58, 0.84, 0.80 * op]
                 } else {
-                    [0.10, 0.14, 0.11, 0.48 * op]
+                    [0.06, 0.10, 0.08, 0.56 * op]
                 };
-                push_circle_px(out, px_to_ndc, ex, ey, rad, 24, bg);
-                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 26, [0.82, 0.90, 0.92, 0.82 * op]);
-                push_ring_px(out, px_to_ndc, ex, ey, rad * 0.45, 2.0, 18, [0.96, 0.98, 0.96, 0.92 * op]);
-                push_circle_px(out, px_to_ndc, ex, ey, rad * 0.14, 10, [0.96, 0.72, 0.24, 0.95 * op]);
+                push_circle_px(out, px_to_ndc, ex, ey, rad, 28, bg);
+                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 28, [0.80, 0.90, 0.94, 0.82 * op]);
+                // Icono táctico de mira óptica con muescas externas y centro abierto.
+                let col = [0.96, 0.98, 0.96, 0.95 * op];
+                let r_scope = rad * 0.44;
+                push_ring_px(out, px_to_ndc, ex, ey, r_scope, 2.4, 24, col);
+                push_line_px(out, px_to_ndc, ex - rad * 0.66, ey, ex - rad * 0.24, ey, 2.2, col);
+                push_line_px(out, px_to_ndc, ex + rad * 0.24, ey, ex + rad * 0.66, ey, 2.2, col);
+                push_line_px(out, px_to_ndc, ex, ey - rad * 0.66, ex, ey - rad * 0.24, 2.2, col);
+                push_line_px(out, px_to_ndc, ex, ey + rad * 0.24, ex, ey + rad * 0.66, 2.2, col);
             }
             "btn_recargar" => {
                 let reloading = match_state.player_unit().is_some_and(|u| u.reload_timer_secs > 0.0);
                 let bg = if reloading {
-                    [0.88, 0.68, 0.18, 0.72 * op]
+                    [0.86, 0.62, 0.16, 0.78 * op]
                 } else {
-                    [0.10, 0.14, 0.11, 0.48 * op]
+                    [0.06, 0.10, 0.08, 0.56 * op]
                 };
-                push_circle_px(out, px_to_ndc, ex, ey, rad, 22, bg);
-                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 24, [0.84, 0.88, 0.80, 0.78 * op]);
-                // Icono de cargador rectangular inclinado.
-                push_line_px(out, px_to_ndc, ex - rad * 0.22, ey - rad * 0.34, ex + rad * 0.22, ey + rad * 0.34, rad * 0.26, [0.95, 0.96, 0.92, 0.90 * op]);
+                push_circle_px(out, px_to_ndc, ex, ey, rad, 28, bg);
+                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 28, [0.86, 0.90, 0.82, 0.82 * op]);
+                // Icono universal de RECARGA: dos flechas circulares enfrentadas + punta triangular.
+                let col = [0.98, 0.98, 0.94, 0.96 * op];
+                let r_arc = rad * 0.46;
+                let thickness = (rad * 0.11).max(2.4);
+                let spin = if reloading {
+                    match_state.player_unit().map(|u| u.reload_timer_secs * 6.0).unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                // Arco superior (de 200° a 345° en pantalla).
+                let a1s = 3.45 + spin;
+                let a1e = 5.95 + spin;
+                push_arc_px(out, &px_to_ndc, ex, ey, r_arc, thickness, a1s, a1e, 10, col);
+                let tip1 = (ex + a1e.cos() * r_arc, ey + a1e.sin() * r_arc);
+                let t1_back = (ex + (a1e - 0.52).cos() * (r_arc + rad * 0.19), ey + (a1e - 0.52).sin() * (r_arc + rad * 0.19));
+                let t1_in = (ex + (a1e - 0.52).cos() * (r_arc - rad * 0.17), ey + (a1e - 0.52).sin() * (r_arc - rad * 0.17));
+                push_tri_px(out, &px_to_ndc, tip1, t1_back, t1_in, col);
+
+                // Arco inferior (de 20° a 165° en pantalla).
+                let a2s = 0.30 + spin;
+                let a2e = 2.80 + spin;
+                push_arc_px(out, &px_to_ndc, ex, ey, r_arc, thickness, a2s, a2e, 10, col);
+                let tip2 = (ex + a2e.cos() * r_arc, ey + a2e.sin() * r_arc);
+                let t2_back = (ex + (a2e - 0.52).cos() * (r_arc + rad * 0.19), ey + (a2e - 0.52).sin() * (r_arc + rad * 0.19));
+                let t2_in = (ex + (a2e - 0.52).cos() * (r_arc - rad * 0.17), ey + (a2e - 0.52).sin() * (r_arc - rad * 0.17));
+                push_tri_px(out, &px_to_ndc, tip2, t2_back, t2_in, col);
             }
             "btn_agacharse" => {
                 let active = match_state.player_crouching;
                 let bg = if active {
-                    [0.32, 0.72, 0.46, 0.74 * op]
+                    [0.26, 0.68, 0.42, 0.78 * op]
                 } else {
-                    [0.10, 0.14, 0.11, 0.48 * op]
+                    [0.06, 0.10, 0.08, 0.56 * op]
                 };
-                push_circle_px(out, px_to_ndc, ex, ey, rad, 22, bg);
-                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 24, [0.84, 0.88, 0.80, 0.78 * op]);
-                // Chevron hacia abajo.
-                let col = [0.95, 0.96, 0.92, 0.92 * op];
-                push_line_px(out, px_to_ndc, ex - rad * 0.36, ey - rad * 0.12, ex, ey + rad * 0.28, 3.0, col);
-                push_line_px(out, px_to_ndc, ex + rad * 0.36, ey - rad * 0.12, ex, ey + rad * 0.28, 3.0, col);
+                push_circle_px(out, px_to_ndc, ex, ey, rad, 26, bg);
+                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 26, [0.86, 0.90, 0.82, 0.80 * op]);
+                // Icono claro de AGACHARSE: silueta táctica agachada + línea de suelo.
+                let col = [0.96, 0.97, 0.93, 0.95 * op];
+                // Cabeza.
+                push_circle_px(out, px_to_ndc, ex - rad * 0.06, ey - rad * 0.28, rad * 0.13, 12, col);
+                // Torso inclinado.
+                push_line_px(out, px_to_ndc, ex - rad * 0.08, ey - rad * 0.12, ex + rad * 0.10, ey + rad * 0.12, rad * 0.14, col);
+                // Pierna flexionada / rodilla al frente.
+                push_line_px(out, px_to_ndc, ex - rad * 0.18, ey + rad * 0.12, ex + rad * 0.16, ey + rad * 0.12, rad * 0.12, col);
+                push_line_px(out, px_to_ndc, ex + rad * 0.14, ey + rad * 0.12, ex + rad * 0.18, ey + rad * 0.34, rad * 0.11, col);
+                // Pie trasero / base de suelo.
+                push_line_px(out, px_to_ndc, ex - rad * 0.24, ey + rad * 0.16, ex - rad * 0.26, ey + rad * 0.34, rad * 0.10, col);
+                push_line_px(out, px_to_ndc, ex - rad * 0.42, ey + rad * 0.44, ex + rad * 0.42, ey + rad * 0.44, 2.0, [0.85, 0.88, 0.80, 0.68 * op]);
             }
             "btn_saltar" => {
-                let bg = [0.10, 0.14, 0.11, 0.48 * op];
-                push_circle_px(out, px_to_ndc, ex, ey, rad, 22, bg);
-                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 24, [0.84, 0.88, 0.80, 0.78 * op]);
-                // Chevron hacia arriba.
-                let col = [0.95, 0.96, 0.92, 0.92 * op];
-                push_line_px(out, px_to_ndc, ex - rad * 0.36, ey + rad * 0.16, ex, ey - rad * 0.26, 3.0, col);
-                push_line_px(out, px_to_ndc, ex + rad * 0.36, ey + rad * 0.16, ex, ey - rad * 0.26, 3.0, col);
+                let bg = [0.06, 0.10, 0.08, 0.56 * op];
+                push_circle_px(out, px_to_ndc, ex, ey, rad, 26, bg);
+                push_ring_px(out, px_to_ndc, ex, ey, rad, 2.0, 26, [0.86, 0.90, 0.82, 0.80 * op]);
+                // Icono claro de SALTAR: doble flecha ascendente sobre barra de impulso.
+                let col = [0.96, 0.97, 0.93, 0.95 * op];
+                let th = (rad * 0.11).max(2.6);
+                push_line_px(out, px_to_ndc, ex - rad * 0.34, ey - rad * 0.04, ex, ey - rad * 0.34, th, col);
+                push_line_px(out, px_to_ndc, ex + rad * 0.34, ey - rad * 0.04, ex, ey - rad * 0.34, th, col);
+                push_line_px(out, px_to_ndc, ex - rad * 0.28, ey + rad * 0.22, ex, ey - rad * 0.06, th * 0.88, col);
+                push_line_px(out, px_to_ndc, ex + rad * 0.28, ey + rad * 0.22, ex, ey - rad * 0.06, th * 0.88, col);
+                push_line_px(out, px_to_ndc, ex - rad * 0.36, ey + rad * 0.42, ex + rad * 0.36, ey + rad * 0.42, 2.0, [0.85, 0.88, 0.80, 0.68 * op]);
             }
             _ => {}
         }
@@ -510,3 +550,58 @@ fn push_ring_px(
         ]);
     }
 }
+
+fn push_tri_px(
+    out: &mut Vec<Vertex2D>,
+    to_ndc: impl Fn(f32, f32) -> [f32; 2],
+    p0: (f32, f32),
+    p1: (f32, f32),
+    p2: (f32, f32),
+    color: [f32; 4],
+) {
+    out.extend_from_slice(&[
+        Vertex2D { pos: to_ndc(p0.0, p0.1), color },
+        Vertex2D { pos: to_ndc(p1.0, p1.1), color },
+        Vertex2D { pos: to_ndc(p2.0, p2.1), color },
+    ]);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_arc_px(
+    out: &mut Vec<Vertex2D>,
+    to_ndc: impl Fn(f32, f32) -> [f32; 2],
+    cx: f32,
+    cy: f32,
+    r: f32,
+    t: f32,
+    a_start: f32,
+    a_end: f32,
+    segs: usize,
+    color: [f32; 4],
+) {
+    if segs == 0 {
+        return;
+    }
+    let ri = (r - t * 0.5).max(0.5);
+    let ro = r + t * 0.5;
+    let span = a_end - a_start;
+    for i in 0..segs {
+        let a0 = a_start + (i as f32 / segs as f32) * span;
+        let a1 = a_start + ((i + 1) as f32 / segs as f32) * span;
+        let (s0, c0) = a0.sin_cos();
+        let (s1, c1) = a1.sin_cos();
+        let pi0 = to_ndc(cx + c0 * ri, cy + s0 * ri);
+        let po0 = to_ndc(cx + c0 * ro, cy + s0 * ro);
+        let po1 = to_ndc(cx + c1 * ro, cy + s1 * ro);
+        let pi1 = to_ndc(cx + c1 * ri, cy + s1 * ri);
+        out.extend_from_slice(&[
+            Vertex2D { pos: pi0, color },
+            Vertex2D { pos: po0, color },
+            Vertex2D { pos: po1, color },
+            Vertex2D { pos: pi0, color },
+            Vertex2D { pos: po1, color },
+            Vertex2D { pos: pi1, color },
+        ]);
+    }
+}
+

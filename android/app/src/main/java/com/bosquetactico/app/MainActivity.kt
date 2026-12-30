@@ -1,6 +1,8 @@
 package com.bosquetactico.app
 
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +22,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Actividad principal de Bosque Táctico 5vs5 en Kotlin 2.5.0 + Jetpack Compose.
- * Configura pantalla completa inmersiva, inicializa Rust + Lua 5.5.1 en `Dispatchers.IO`
- * y coordina las pantallas separadas del juego.
+ * Configura pantalla completa inmersiva (incluyendo el área de cámara/isla),
+ * inicializa Rust + Lua 5.5.1 en `Dispatchers.IO` y coordina las pantallas separadas.
  */
 enum class PantallaApp {
     MENU_PRINCIPAL,
@@ -49,6 +51,15 @@ class MainActivity : ComponentActivity() {
 
     private fun activarModoInmersivo() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Elimina la franja negra del recorte de cámara o isla dinámica en modo horizontal.
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -111,16 +122,9 @@ fun AplicacionBosqueTactico() {
     ) {
         when (pantalla) {
             PantallaApp.MENU_PRINCIPAL -> PantallaMenu(
-                equipoSeleccionado = equipoSeleccionado,
-                limiteFps = limiteFps,
                 nombreArmaLua = armaLua.nombre,
-                versionMotor = versionMotor,
                 errorMotor = errorMotor,
-                onDesplegar = {
-                    MotorNativo.establecerEquipo(if (equipoSeleccionado == "Bravo") 1 else 0)
-                    pantalla = PantallaApp.EN_PARTIDA
-                },
-                onIrMapa = { pantalla = PantallaApp.MAPA_BOSQUE_5V5 },
+                onJugar = { pantalla = PantallaApp.MAPA_BOSQUE_5V5 },
                 onIrArsenal = { pantalla = PantallaApp.ARSENAL_762 },
                 onIrAjustes = { pantalla = PantallaApp.AJUSTES_VULKAN }
             )

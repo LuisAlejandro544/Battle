@@ -1,0 +1,35 @@
+# Generador Sculta-Pipe de manos y antebrazos tacticos estilo bloque (primera persona).
+# Coordenadas EXACTAS en el espacio local de `fusil_asalto_762_piezas.sculta` (+X canon, Z arriba)
+# para montarse con la misma matriz `gun_xf` dentro de Vulkan 1.1 y quedar clavadas al arma
+# durante retroceso, caminata, apuntado (ADS) y recarga.
+
+units("m")
+
+# --- Materiales PBR acordes al soldado bloque ---
+def sleeve(m) = m | mat("manga_tactica", color=(0.24, 0.31, 0.19), metallic=0.0, roughness=0.86)
+def glove(m)  = m | mat("guante_oscuro", color=(0.14, 0.15, 0.14), metallic=0.08, roughness=0.72)
+def knuckle(m)= m | mat("nudillo_refuerzo", color=(0.22, 0.24, 0.22), metallic=0.14, roughness=0.56)
+def skin(m)   = m | mat("piel_mano", color=(0.76, 0.58, 0.44), metallic=0.0, roughness=0.78)
+def strap(m)  = m | mat("correa_muneca", color=(0.09, 0.10, 0.09), metallic=0.10, roughness=0.68)
+
+# --- Mano y antebrazo DERECHO (-Y en Sculta, sujetando la empunadura) ---
+brazo_der_manga = box(0.30, 0.074, 0.074, at=(-0.265, -0.076, -0.142), rot=(0, -16, 17)) | bevel("sharp", 0.007, segs=1) | sleeve() | group("manos_fps/derecha")
+correa_der = box(0.028, 0.080, 0.080, at=(-0.136, -0.038, -0.102), rot=(0, -16, 17)) | strap() | group("manos_fps/derecha")
+muneca_der = box(0.038, 0.060, 0.060, at=(-0.116, -0.028, -0.094), rot=(0, 14, 8)) | skin() | group("manos_fps/derecha")
+palma_der = box(0.060, 0.026, 0.072, at=(-0.100, -0.026, -0.082), rot=(0, 18, 0)) | bevel("sharp", 0.004, segs=1) | glove() | group("manos_fps/derecha")
+dedos_der = box(0.022, 0.044, 0.060, at=(-0.069, -0.004, -0.085), rot=(0, 18, 0)) | bevel("sharp", 0.004, segs=1) | glove() | group("manos_fps/derecha")
+nudillos_der = box(0.009, 0.046, 0.050, at=(-0.059, -0.004, -0.083), rot=(0, 18, 0)) | knuckle() | group("manos_fps/derecha")
+# Dedo indice adelantado hacia el guardamonte/gatillo
+indice_der = box(0.038, 0.013, 0.013, at=(-0.052, -0.018, -0.048), rot=(0, -4, 0)) | glove() | group("manos_fps/derecha")
+pulgar_der = box(0.044, 0.015, 0.017, at=(-0.106, 0.021, -0.066), rot=(0, 14, 0)) | glove() | group("manos_fps/derecha")
+
+# --- Mano y antebrazo IZQUIERDO (+Y en Sculta, sosteniendo el guardamanos de madera) ---
+brazo_izq_manga = box(0.38, 0.074, 0.074, at=(0.002, 0.145, -0.128), rot=(0, -20, -29)) | bevel("sharp", 0.007, segs=1) | sleeve() | group("manos_fps/izquierda")
+correa_izq = box(0.028, 0.080, 0.080, at=(0.152, 0.066, -0.068), rot=(0, -20, -29)) | strap() | group("manos_fps/izquierda")
+muneca_izq = box(0.038, 0.058, 0.058, at=(0.174, 0.052, -0.054), rot=(0, -16, -24)) | skin() | group("manos_fps/izquierda")
+palma_izq = box(0.080, 0.062, 0.028, at=(0.206, 0.010, -0.032), rot=(0, 0, -4)) | bevel("sharp", 0.004, segs=1) | glove() | group("manos_fps/izquierda")
+# Dedos bloque envolviendo el costado derecho (-Y) del guardamanos
+dedos_izq = box(0.072, 0.020, 0.044, at=(0.210, -0.027, -0.004), rot=(0, 0, 0)) | bevel("sharp", 0.004, segs=1) | glove() | group("manos_fps/izquierda")
+nudillos_izq = box(0.064, 0.008, 0.034, at=(0.210, -0.038, 0.000), rot=(0, 0, 0)) | knuckle() | group("manos_fps/izquierda")
+# Pulgar izquierdo presionando sobre el costado izquierdo (+Y) del guardamanos
+pulgar_izq = box(0.054, 0.018, 0.018, at=(0.202, 0.030, 0.007), rot=(0, 6, -8)) | glove() | group("manos_fps/izquierda")

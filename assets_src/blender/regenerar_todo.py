@@ -26,6 +26,7 @@ def main() -> None:
 
     jobs = [
         ("fusil_asalto_762_piezas.sculta", "fusil_asalto_762.glb", "fusil_asalto_762_iso.png", "iso"),
+        ("manos_fps.sculta", "manos_fps.glb", "manos_fps_iso.png", "iso"),
         ("fogonazo_762.sculta", "fogonazo_762.glb", "fogonazo_762_iso.png", "iso"),
         ("casa_bosque_modulos.sculta", "casa_bosque_modulos.glb", "casa_bosque_modulos_iso.png", "iso"),
         ("personaje_bloque_piezas.sculta", "soldado_bloque_alpha.glb", "soldado_bloque_quad.png", "quad"),

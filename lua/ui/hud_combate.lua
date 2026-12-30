@@ -3,17 +3,17 @@
 -- para lograr latencia tactil minima sin cruzar el puente JNI en cada frame.
 
 local hud = {
-  opacidad_general = 0.88,
+  opacidad_general = 0.86,
   escala_controles = 1.0,
   elementos = {
-    { id = "joystick_mov",   ancla = "bottom_left",  x = 96,  y = -96,  radio = 64, etiqueta = "Mover" },
-    { id = "btn_disparar",   ancla = "bottom_right", x = -98, y = -112, radio = 46, etiqueta = "Disparar" },
-    { id = "btn_apuntar",    ancla = "bottom_right", x = -182,y = -76,  radio = 34, etiqueta = "Mira" },
-    { id = "btn_recargar",   ancla = "bottom_right", x = -170,y = -156, radio = 30, etiqueta = "Recargar" },
-    { id = "btn_agacharse",  ancla = "bottom_right", x = -72, y = -210, radio = 30, etiqueta = "Agachar" },
-    { id = "btn_saltar",     ancla = "bottom_right", x = -148,y = -226, radio = 30, etiqueta = "Saltar" },
-    { id = "marcador_5v5",   ancla = "top_center",   x = 0,   y = 28,   ancho = 260, alto = 44 },
-    { id = "minimapa_radar", ancla = "top_left",     x = 20,  y = 20,   ancho = 120, alto = 120 },
+    { id = "joystick_mov",   ancla = "bottom_left",  x = 112, y = -94,  radio = 56, etiqueta = "Mover" },
+    { id = "btn_disparar",   ancla = "bottom_right", x = -112,y = -102, radio = 44, etiqueta = "Disparar" },
+    { id = "btn_apuntar",    ancla = "bottom_right", x = -194,y = -76,  radio = 30, etiqueta = "Mira" },
+    { id = "btn_recargar",   ancla = "bottom_right", x = -182,y = -148, radio = 28, etiqueta = "Recargar" },
+    { id = "btn_agacharse",  ancla = "bottom_right", x = -80, y = -186, radio = 27, etiqueta = "Agachar" },
+    { id = "btn_saltar",     ancla = "bottom_right", x = -140,y = -212, radio = 27, etiqueta = "Saltar" },
+    { id = "marcador_5v5",   ancla = "top_center",   x = 0,   y = 22,   ancho = 260, alto = 40 },
+    { id = "minimapa_radar", ancla = "top_left",     x = 44,  y = 18,   ancho = 112, alto = 112 },
   },
 }
 

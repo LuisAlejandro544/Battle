@@ -1,38 +1,49 @@
-# Generador Sculta-Pipe del soldado estilo bloque (Minecraft táctico).
-# Extremidades separadas para animación procedural/rig en Rust + Vulkan 1.1.
-# Altura total aproximada: 1.85 m (Z arriba, pies apoyados en Z=0).
+# Generador Sculta-Pipe del soldado estilo bloque (Alpha y Bravo).
+# Frente del soldado: -Y (se convierte en +Z en glTF Y-up).
+# Lado DERECHO real del soldado: -X. Lado IZQUIERDO real: +X.
+# Ambos brazos estan unidos de hombro a codo y a mano en pose tactica de combate
+# para sujetar el `fusil_asalto_762.glb` con ambas manos.
+# Altura total aproximada: 1.84 m (Z arriba, pies apoyados en Z=0).
 
 units("m")
 
-def skin(m) = m | mat("piel", color=(0.76, 0.58, 0.44), metallic=0.0, roughness=0.80)
+def skin(m)          = m | mat("piel", color=(0.76, 0.58, 0.44), metallic=0.0, roughness=0.80)
+def glove(m)         = m | mat("guante_tactico", color=(0.14, 0.15, 0.14), metallic=0.08, roughness=0.72)
 def uniform_alpha(m) = m | mat("uniforme_verde", color=(0.28, 0.35, 0.22), metallic=0.0, roughness=0.88)
-def vest(m) = m | mat("chaleco_tactico", color=(0.18, 0.20, 0.16), metallic=0.08, roughness=0.72)
-def helmet_mat(m) = m | mat("casco_tactico", color=(0.22, 0.26, 0.19), metallic=0.12, roughness=0.66)
-def boots(m) = m | mat("botas_oscuras", color=(0.11, 0.10, 0.09), metallic=0.05, roughness=0.76)
-def visor(m) = m | mat("visor_oscuro", color=(0.08, 0.10, 0.12), metallic=0.85, roughness=0.22)
+def vest(m)          = m | mat("chaleco_tactico", color=(0.18, 0.20, 0.16), metallic=0.08, roughness=0.72)
+def helmet_mat(m)    = m | mat("casco_tactico", color=(0.22, 0.26, 0.19), metallic=0.12, roughness=0.66)
+def boots(m)         = m | mat("botas_oscuras", color=(0.11, 0.10, 0.09), metallic=0.05, roughness=0.76)
+def visor(m)         = m | mat("visor_oscuro", color=(0.08, 0.10, 0.12), metallic=0.85, roughness=0.22)
 
-# --- Piernas cúbicas con botas ---
-pierna_izq = box(0.22, 0.22, 0.56, at=(-0.12, 0.0, 0.46)) | uniform_alpha() | group("soldado/pierna_izq")
-bota_izq = box(0.23, 0.27, 0.18, at=(-0.12, -0.025, 0.09)) | boots() | group("soldado/pierna_izq")
-pierna_der = box(0.22, 0.22, 0.56, at=(0.12, 0.0, 0.46)) | uniform_alpha() | group("soldado/pierna_der")
-bota_der = box(0.23, 0.27, 0.18, at=(0.12, -0.025, 0.09)) | boots() | group("soldado/pierna_der")
+# --- Piernas cubicas con botas apoyadas en Z=0 ---
+pierna_izq = box(0.22, 0.22, 0.56, at=( 0.12, 0.0, 0.46)) | uniform_alpha() | group("soldado/pierna_izq")
+bota_izq   = box(0.23, 0.27, 0.18, at=( 0.12, -0.025, 0.09)) | boots() | group("soldado/pierna_izq")
+pierna_der = box(0.22, 0.22, 0.56, at=(-0.12, 0.0, 0.46)) | uniform_alpha() | group("soldado/pierna_der")
+bota_der   = box(0.23, 0.27, 0.18, at=(-0.12, -0.025, 0.09)) | boots() | group("soldado/pierna_der")
 
-# --- Torso y chaleco táctico porta-placas ---
-torso = box(0.50, 0.26, 0.62, at=(0.0, 0.0, 1.05)) | uniform_alpha() | group("soldado/torso")
+# --- Torso y chaleco tactico porta-placas ---
+torso         = box(0.50, 0.26, 0.62, at=(0.0, 0.0, 1.05)) | uniform_alpha() | group("soldado/torso")
 chaleco_placa = box(0.53, 0.31, 0.44, at=(0.0, 0.0, 1.08)) | bevel("sharp", 0.015, segs=1) | vest() | group("soldado/torso")
-bolsa_izq = box(0.11, 0.08, 0.16, at=(-0.15, -0.18, 0.96)) | boots() | group("soldado/torso")
-bolsa_cen = box(0.11, 0.08, 0.16, at=(0.0, -0.18, 0.96)) | boots() | group("soldado/torso")
-bolsa_der = box(0.11, 0.08, 0.16, at=(0.15, -0.18, 0.96)) | boots() | group("soldado/torso")
-mochila = box(0.36, 0.16, 0.40, at=(0.0, 0.20, 1.08)) | bevel("sharp", 0.015, segs=1) | vest() | group("soldado/torso")
+bolsa_izq     = box(0.11, 0.08, 0.16, at=( 0.15, -0.18, 0.96)) | boots() | group("soldado/torso")
+bolsa_cen     = box(0.11, 0.08, 0.16, at=( 0.00, -0.18, 0.96)) | boots() | group("soldado/torso")
+bolsa_der     = box(0.11, 0.08, 0.16, at=(-0.15, -0.18, 0.96)) | boots() | group("soldado/torso")
+mochila       = box(0.36, 0.16, 0.40, at=(0.0, 0.20, 1.08)) | bevel("sharp", 0.015, segs=1) | vest() | group("soldado/torso")
 
-# --- Brazos cúbicos con hombreras (brazo derecho apuntando al frente -Y) ---
-brazo_izq = box(0.20, 0.20, 0.50, at=(-0.36, 0.0, 1.11)) | uniform_alpha() | group("soldado/brazo_izq")
-mano_izq = box(0.18, 0.18, 0.14, at=(-0.36, 0.0, 0.79)) | skin() | group("soldado/brazo_izq")
-brazo_der = box(0.20, 0.20, 0.50, at=(0.36, -0.18, 1.24), rot=(82, 0, 0)) | uniform_alpha() | group("soldado/brazo_der")
-mano_der = box(0.18, 0.18, 0.14, at=(0.36, -0.49, 1.28), rot=(82, 0, 0)) | skin() | group("soldado/brazo_der")
+# --- Brazo DERECHO real (-X): hombro -> antebrazo -> mano enguantada en empunadura ---
+# Rifle montado en espacio soldado alrededor de x=-0.23, y=-0.46, z=1.22 (empunadura en -0.23, -0.36, 1.14)
+brazo_der_sup  = box(0.17, 0.42, 0.17, at=(-0.29, -0.17, 1.20), rot=(-12, 0, -16)) | bevel("sharp", 0.012, segs=1) | uniform_alpha() | group("soldado/brazo_der")
+muneca_der_sol = box(0.13, 0.07, 0.13, at=(-0.23, -0.34, 1.15), rot=(0, 0, -10)) | skin() | group("soldado/brazo_der")
+mano_der       = box(0.13, 0.13, 0.13, at=(-0.23, -0.40, 1.14)) | bevel("sharp", 0.012, segs=1) | glove() | group("soldado/brazo_der")
 
-# --- Cabeza cúbica estilo bloque + casco táctico + gafas ---
-cabeza = box(0.42, 0.42, 0.42, at=(0.0, 0.0, 1.57)) | skin() | group("soldado/cabeza")
-casco = box(0.49, 0.49, 0.24, at=(0.0, 0.0, 1.72)) | bevel("top_rim", 0.04, segs=1) | helmet_mat() | group("soldado/cabeza")
+# --- Brazo IZQUIERDO real (+X): hombro -> codo conectado -> antebrazo cruzado -> mano en guardamanos ---
+# Hombro (+0.32, -0.02, 1.24) -> codo (+0.28, -0.34, 1.18) -> mano (-0.21, -0.60, 1.18)
+brazo_izq_sup  = box(0.17, 0.36, 0.17, at=( 0.30, -0.18, 1.21), rot=(-10, 0, -8)) | bevel("sharp", 0.012, segs=1) | uniform_alpha() | group("soldado/brazo_izq")
+codo_izq       = sphere(0.088, segs=12, rings=8, at=( 0.28, -0.34, 1.18)) | uniform_alpha() | group("soldado/brazo_izq")
+brazo_izq_ant  = box(0.56, 0.15, 0.15, at=( 0.03, -0.47, 1.18), rot=(0, 0, 28)) | bevel("sharp", 0.012, segs=1) | uniform_alpha() | group("soldado/brazo_izq")
+mano_izq       = box(0.14, 0.14, 0.13, at=(-0.22, -0.59, 1.18)) | bevel("sharp", 0.012, segs=1) | glove() | group("soldado/brazo_izq")
+
+# --- Cabeza cubica estilo bloque + casco tactico + gafas ---
+cabeza         = box(0.42, 0.42, 0.42, at=(0.0, 0.0, 1.57)) | skin() | group("soldado/cabeza")
+casco          = box(0.49, 0.49, 0.24, at=(0.0, 0.0, 1.72)) | bevel("top_rim", 0.04, segs=1) | helmet_mat() | group("soldado/cabeza")
 gafas_tacticas = box(0.40, 0.08, 0.13, at=(0.0, -0.22, 1.62)) | visor() | group("soldado/cabeza")
-montura_nvg = box(0.10, 0.06, 0.09, at=(0.0, -0.25, 1.75)) | boots() | group("soldado/cabeza")
+montura_nvg    = box(0.10, 0.06, 0.09, at=(0.0, -0.25, 1.75)) | boots() | group("soldado/cabeza")

@@ -2,6 +2,8 @@ package com.bosquetactico.app.ui.pantallas
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -51,118 +53,134 @@ fun PantallaAjustes(
     onCambiarControles: (Float, Float, Float) -> Unit,
     onVolver: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(ColoresTacticos.FondoOscuro)
-            .padding(horizontal = 26.dp, vertical = 18.dp)
     ) {
-        EncabezadoPantalla(
-            titulo = "Ajustes · Vulkan 1.1",
-            subtitulo = "Rendimiento arm64-v8a y sensibilidad táctil enviada directo a Rust",
-            onVolver = onVolver
-        )
-
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout)
+                .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            PanelTactico(
-                modifier = Modifier
-                    .weight(1.1f)
-                    .fillMaxHeight()
+            EncabezadoPantalla(
+                titulo = "Ajustes",
+                subtitulo = "Rendimiento gráfico y sensibilidad táctil",
+                onVolver = onVolver
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    text = "LÍMITE DE FOTOGRAMAS",
-                    color = ColoresTacticos.TextoSecundario,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.0.sp
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(30, 60, 90).forEach { fps ->
-                        BotonTacticoSecundario(
-                            texto = "$fps FPS",
-                            activo = limiteFps == fps,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onCambiarFps(fps) }
+                PanelTactico(
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .fillMaxHeight()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "LÍMITE DE FOTOGRAMAS",
+                            color = ColoresTacticos.TextoSecundario,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.0.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(30, 60, 90).forEach { fps ->
+                                BotonTacticoSecundario(
+                                    texto = "$fps FPS",
+                                    activo = limiteFps == fps,
+                                    altura = 36.dp,
+                                    paddingHorizontal = 10.dp,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onCambiarFps(fps) }
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "CALIDAD DE ESCENA",
+                            color = ColoresTacticos.TextoSecundario,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.0.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Baja", "Media", "Alta").forEachIndexed { idx, label ->
+                                BotonTacticoSecundario(
+                                    texto = label,
+                                    activo = calidadVulkan == idx,
+                                    altura = 36.dp,
+                                    paddingHorizontal = 10.dp,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onCambiarCalidad(idx) }
+                                )
+                            }
+                        }
+
+                        SliderTactico(
+                            etiqueta = "Sensibilidad de mira",
+                            valorTexto = String.format("%.2f×", sensibilidad),
+                            valor = sensibilidad,
+                            rango = 0.4f..2.2f,
+                            onChange = { onCambiarControles(it, opacidadHud, escalaHud) }
+                        )
+                        SliderTactico(
+                            etiqueta = "Opacidad del HUD",
+                            valorTexto = "${(opacidadHud * 100).toInt()}%",
+                            valor = opacidadHud,
+                            rango = 0.35f..1.0f,
+                            onChange = { onCambiarControles(sensibilidad, it, escalaHud) }
+                        )
+                        SliderTactico(
+                            etiqueta = "Tamaño de botones",
+                            valorTexto = "${(escalaHud * 100).toInt()}%",
+                            valor = escalaHud,
+                            rango = 0.8f..1.3f,
+                            onChange = { onCambiarControles(sensibilidad, opacidadHud, it) }
                         )
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = "CALIDAD DE ESCENA",
-                    color = ColoresTacticos.TextoSecundario,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.0.sp
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Baja", "Media", "Alta").forEachIndexed { idx, label ->
-                        BotonTacticoSecundario(
-                            texto = label,
-                            activo = calidadVulkan == idx,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onCambiarCalidad(idx) }
+                PanelTactico(
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .fillMaxHeight()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "MOTOR Y HARDWARE",
+                            color = ColoresTacticos.AmbarPrincipal,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.1.sp
                         )
+                        EtiquetaDato("Arquitectura", "arm64-v8a (64 bits)")
+                        EtiquetaDato("GPU", diagnostico.gpu, ColoresTacticos.VerdeOperativo)
+                        EtiquetaDato("API gráfica", diagnostico.apiVulkan, ColoresTacticos.AmbarPrincipal)
+                        EtiquetaDato("Scripting", "${diagnostico.versionLua} (${diagnostico.scriptsCargados})")
+
+                        if (diagnostico.ultimoError.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Último aviso: ${diagnostico.ultimoError}",
+                                color = ColoresTacticos.BravoRojo,
+                                fontSize = 11.sp
+                            )
+                        }
                     }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                SliderTactico(
-                    etiqueta = "Sensibilidad de mira",
-                    valorTexto = String.format("%.2f×", sensibilidad),
-                    valor = sensibilidad,
-                    rango = 0.4f..2.2f,
-                    onChange = { onCambiarControles(it, opacidadHud, escalaHud) }
-                )
-                SliderTactico(
-                    etiqueta = "Opacidad del HUD",
-                    valorTexto = "${(opacidadHud * 100).toInt()}%",
-                    valor = opacidadHud,
-                    rango = 0.35f..1.0f,
-                    onChange = { onCambiarControles(sensibilidad, it, escalaHud) }
-                )
-                SliderTactico(
-                    etiqueta = "Tamaño de botones",
-                    valorTexto = "${(escalaHud * 100).toInt()}%",
-                    valor = escalaHud,
-                    rango = 0.8f..1.3f,
-                    onChange = { onCambiarControles(sensibilidad, opacidadHud, it) }
-                )
-            }
-
-            PanelTactico(
-                modifier = Modifier
-                    .weight(0.9f)
-                    .fillMaxHeight()
-            ) {
-                Text(
-                    text = "MOTOR NATIVO Y GPU",
-                    color = ColoresTacticos.AmbarPrincipal,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.1.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtiquetaDato("Arquitectura", "arm64-v8a (64 bits)")
-                    EtiquetaDato("GPU detectada", diagnostico.gpu, ColoresTacticos.VerdeOperativo)
-                    EtiquetaDato("API gráfica", diagnostico.apiVulkan, ColoresTacticos.AmbarPrincipal)
-                    EtiquetaDato("Scripting", "${diagnostico.versionLua} (${diagnostico.scriptsCargados} scripts)")
-                    EtiquetaDato("Sin fallbacks", "Solo Rust + Vulkan 1.1", ColoresTacticos.AlphaAzul)
-                }
-
-                if (diagnostico.ultimoError.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "Último aviso: ${diagnostico.ultimoError}",
-                        color = ColoresTacticos.BravoRojo,
-                        fontSize = 11.sp
-                    )
                 }
             }
         }

@@ -216,6 +216,7 @@ pub extern "system" fn Java_com_bosquetactico_app_bridge_MotorNativo_adjuntarSup
         let pine_dmg = load_glb_from_bytes(&read_apk_asset(mgr_ptr, "models/arbol_pino_danado.glb")?)?;
         let soldier = load_glb_from_bytes(&read_apk_asset(mgr_ptr, "models/soldado_bloque_alpha.glb")?)?;
         let rifle = load_glb_from_bytes(&read_apk_asset(mgr_ptr, "models/fusil_asalto_762.glb")?)?;
+        let fps_hands = load_glb_from_bytes(&read_apk_asset(mgr_ptr, "models/manos_fps.glb")?)?;
         let flash = load_glb_from_bytes(&read_apk_asset(mgr_ptr, "models/fogonazo_762.glb")?)?;
         let box_unit = build_box_mesh(Vec3::splat(0.5), [0.85, 0.72, 0.50, 1.0], 0.0);
         let tracer_unit = build_box_mesh(Vec3::splat(0.5), [1.0, 0.86, 0.35, 0.92], 3.5);
@@ -227,6 +228,7 @@ pub extern "system" fn Java_com_bosquetactico_app_bridge_MotorNativo_adjuntarSup
             (&MeshId::PineDamaged, &pine_dmg),
             (&MeshId::Soldier, &soldier),
             (&MeshId::Rifle762, &rifle),
+            (&MeshId::FpsHands, &fps_hands),
             (&MeshId::MuzzleFlash762, &flash),
             (&MeshId::BoxUnit, &box_unit),
             (&MeshId::TracerUnit, &tracer_unit),

@@ -4,11 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -52,16 +55,16 @@ data class InfoArmaLua(
 }
 
 private enum class VistaModelo(val etiqueta: String, val drawableRes: Int, val nota: String) {
-    FUSIL("Fusil 7.62", R.drawable.render_fusil_762, "Vista primera y tercera persona"),
-    FOGONAZO("Fogonazo", R.drawable.render_fogonazo, "Malla emisiva anclada al cañón (+X)"),
-    SOLDADO("Soldado", R.drawable.render_soldado, "Unidad bloque Alpha / Bravo"),
-    PINO("Pino CSG", R.drawable.render_pino_danado, "Muesca de tala progresiva"),
+    FUSIL("Fusil", R.drawable.render_fusil_762, "Fusil principal · Vista 1.ª y 3.ª persona"),
+    FOGONAZO("Fogonazo", R.drawable.render_fogonazo, "Destello emisivo anclado al cañón"),
+    SOLDADO("Soldado", R.drawable.render_soldado, "Operador bloque Alpha / Bravo"),
+    PINO("Pino", R.drawable.render_pino_danado, "Tala progresiva con muesca y caída"),
     CABANA("Cabaña", R.drawable.render_cabana, "Estructura central destructible")
 }
 
 /**
- * Pantalla de arsenal que muestra los modelos 3D reales y las estadísticas cargadas
- * directamente desde `lua/config/armas.lua` a través de Rust.
+ * Pantalla de arsenal con renders transparentes sobre fondo táctico oscuro,
+ * pestañas limpias en una sola línea y todas las estadísticas visibles sin recortes.
  */
 @Composable
 fun PantallaArsenal(
@@ -70,107 +73,158 @@ fun PantallaArsenal(
 ) {
     var vistaActual by remember { mutableStateOf(VistaModelo.FUSIL) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(ColoresTacticos.FondoOscuro)
-            .padding(horizontal = 26.dp, vertical = 18.dp)
     ) {
-        EncabezadoPantalla(
-            titulo = "Arsenal y Recursos",
-            subtitulo = "Datos leídos en vivo desde lua/config/armas.lua",
-            onVolver = onVolver
-        )
-
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout)
+                .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            PanelTactico(
-                modifier = Modifier
-                    .weight(1.25f)
-                    .fillMaxHeight()
+            EncabezadoPantalla(
+                titulo = "Arsenal",
+                subtitulo = "Inspección de equipo y estadísticas de combate",
+                onVolver = onVolver
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(
+                PanelTactico(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .clip(formaBisel(6.dp))
-                        .background(Color(0xFF1D271F))
-                        .border(1.dp, ColoresTacticos.BordeSutil, formaBisel(6.dp)),
-                    contentAlignment = Alignment.Center
+                        .weight(1.28f)
+                        .fillMaxHeight()
                 ) {
-                    Image(
-                        painter = painterResource(vistaActual.drawableRes),
-                        contentDescription = vistaActual.etiqueta,
-                        contentScale = ContentScale.Fit,
+                    Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(14.dp)
-                    )
-                    Text(
-                        text = vistaActual.nota,
-                        color = ColoresTacticos.TextoSecundario,
-                        fontSize = 11.sp,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(8.dp)
-                            .background(ColoresTacticos.FondoOscuro.copy(alpha = 0.82f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clip(formaBisel(6.dp))
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFF203025), Color(0xFF101712))
+                                )
+                            )
+                            .border(1.dp, ColoresTacticos.BordeSutil, formaBisel(6.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(vistaActual.drawableRes),
+                            contentDescription = vistaActual.etiqueta,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp)
+                        )
+                        Text(
+                            text = vistaActual.nota,
+                            color = ColoresTacticos.TextoSecundario,
+                            fontSize = 10.sp,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(8.dp)
+                                .background(ColoresTacticos.FondoOscuro.copy(alpha = 0.80f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        VistaModelo.entries.forEach { vista ->
+                            BotonTacticoSecundario(
+                                texto = vista.etiqueta,
+                                activo = vistaActual == vista,
+                                altura = 36.dp,
+                                paddingHorizontal = 6.dp,
+                                modifier = Modifier.weight(1f),
+                                onClick = { vistaActual = vista }
+                            )
+                        }
+                    }
                 }
 
-                Spacer(Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                PanelTactico(
+                    modifier = Modifier
+                        .weight(0.92f)
+                        .fillMaxHeight()
                 ) {
-                    VistaModelo.entries.forEach { vista ->
-                        BotonTacticoSecundario(
-                            texto = vista.etiqueta,
-                            activo = vistaActual == vista,
-                            modifier = Modifier.weight(1f),
-                            onClick = { vistaActual = vista }
-                        )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = arma.nombre.uppercase(),
+                                color = ColoresTacticos.AmbarPrincipal,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 1.0.sp,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "Calibre ${arma.calibre} · ${arma.cargador} / ${arma.reserva}",
+                                color = ColoresTacticos.TextoSecundario,
+                                fontSize = 11.sp
+                            )
+                        }
+
+                        BarraEstadistica("Daño base", "${arma.dano} HP", arma.dano / 50f, ColoresTacticos.BravoRojo)
+                        BarraEstadistica("Cadencia", "${arma.rpm} RPM", arma.rpm / 900f, ColoresTacticos.AmbarPrincipal)
+                        BarraEstadistica("Alcance", "${arma.alcanceM} m", arma.alcanceM / 70f, ColoresTacticos.AlphaAzul)
+                        BarraEstadistica("Cargador", "${arma.cargador} balas", arma.cargador / 45f, ColoresTacticos.VerdeOperativo)
+
+                        Spacer(Modifier.height(2.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            MiniStatCaja("Recarga", "${arma.recargaSeg}s", Modifier.weight(1f))
+                            MiniStatCaja("Retroceso", arma.retroceso, Modifier.weight(1f))
+                            MiniStatCaja("Dispersión", arma.precisionMira, Modifier.weight(1f))
+                        }
                     }
                 }
             }
-
-            PanelTactico(
-                modifier = Modifier
-                    .weight(0.95f)
-                    .fillMaxHeight()
-            ) {
-                Text(
-                    text = arma.nombre.uppercase(),
-                    color = ColoresTacticos.AmbarPrincipal,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.0.sp
-                )
-                Text(
-                    text = "Calibre ${arma.calibre} · Cargador ${arma.cargador} / ${arma.reserva}",
-                    color = ColoresTacticos.TextoSecundario,
-                    fontSize = 11.sp
-                )
-                Spacer(Modifier.height(12.dp))
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BarraEstadistica("Daño base", "${arma.dano} HP", arma.dano / 50f, ColoresTacticos.BravoRojo)
-                    BarraEstadistica("Cadencia", "${arma.rpm} RPM", arma.rpm / 900f, ColoresTacticos.AmbarPrincipal)
-                    BarraEstadistica("Alcance efectivo", "${arma.alcanceM} m", arma.alcanceM / 70f, ColoresTacticos.AlphaAzul)
-                    BarraEstadistica("Cargador", "${arma.cargador} balas", arma.cargador / 45f, ColoresTacticos.VerdeOperativo)
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    EtiquetaDato("Tiempo recarga", "${arma.recargaSeg} s")
-                    EtiquetaDato("Retroceso vertical", arma.retroceso)
-                    EtiquetaDato("Dispersión mira", arma.precisionMira)
-                }
-            }
         }
+    }
+}
+
+@Composable
+private fun MiniStatCaja(titulo: String, valor: String, modifier: Modifier = Modifier) {
+    val forma = formaBisel(5.dp)
+    Column(
+        modifier = modifier
+            .clip(forma)
+            .background(ColoresTacticos.FondoPanel.copy(alpha = 0.85f))
+            .border(1.dp, ColoresTacticos.BordeSutil, forma)
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = titulo.uppercase(),
+            color = ColoresTacticos.TextoApagado,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+        Text(
+            text = valor,
+            color = ColoresTacticos.TextoPrincipal,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1
+        )
     }
 }
